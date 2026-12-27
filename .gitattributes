@@ -1,3 +1,4 @@
 ﻿# Giữ nguyên byte của dữ liệu kiểm thử, kể cả dấu xuống dòng.
-data/test_encode/** -text
-data/test_decode/** -text
+encode/experiments/** -text
+decode/experiments/** -text
+encode/experiments/testcases/encode_TC1[45].txt filter=lfs diff=lfs merge=lfs -text
