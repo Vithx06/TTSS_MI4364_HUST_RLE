@@ -1,0 +1,2 @@
+AAAAAAAAAAAA
+# Expected: 12A

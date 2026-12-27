@@ -1,0 +1,2 @@
+AAAAAAAAAAAAABBB
+# Expected: 13A3B

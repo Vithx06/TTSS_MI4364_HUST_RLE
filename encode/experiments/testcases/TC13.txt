@@ -1,0 +1,2 @@
+AAAABBBBCCCC
+# Expected: 4A4B4C

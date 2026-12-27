@@ -1,0 +1,4 @@
+2A
+2B
+# Expected: AA
+# Expected: BB

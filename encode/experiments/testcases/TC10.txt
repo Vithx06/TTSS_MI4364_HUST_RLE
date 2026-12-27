@@ -1,0 +1,6 @@
+AA
+
+AAA
+# Expected: 2A
+# Expected:
+# Expected: 3A

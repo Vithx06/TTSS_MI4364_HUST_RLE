@@ -1,0 +1,6 @@
+2A
+
+3A
+# Expected: AA
+# Expected:
+# Expected: AAA

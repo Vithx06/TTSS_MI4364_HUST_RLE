@@ -1,0 +1,2 @@
+AABBCCDD
+# Expected: 2A2B2C2D

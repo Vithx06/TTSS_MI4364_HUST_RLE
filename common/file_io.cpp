@@ -12,7 +12,7 @@ vector<string> readLines(const string& path) {
 
     while (getline(file, line)) {
         // Không đọc phần chú thích kết quả mong đợi.
-        if (line == "# Ket qua mong doi:") {
+        if (line.rfind("# Expected:", 0) == 0) {
             break;
         }
         lines.push_back(line);

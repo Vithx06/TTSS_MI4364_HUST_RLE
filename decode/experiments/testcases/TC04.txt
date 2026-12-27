@@ -1,0 +1,4 @@
+1B3A
+3R2W
+# Expected: BAAA
+# Expected: RRRWW
