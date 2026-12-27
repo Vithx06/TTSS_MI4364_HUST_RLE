@@ -48,12 +48,13 @@ Chương trình xây dựng thuật toán nén và giải nén dữ liệu Run-L
 ## 3. Cấu trúc chương trình
 
 ```text
-common/               # Đọc/ghi file dùng chung cho tuần tự và song song
+run.py                # Biên dịch, kiểm thử và so sánh thời gian
+common/               # main.cpp điều phối thuật toán và file_io.cpp đọc ghi file
 sequential/           # Thuật toán tuần tự, encode và decode chạy riêng
 parallel/             # Nén RLE bằng OpenMP và Prefix Sum
 data/
-├── test_encode/      # TC1.txt đến TC10.txt cho nén
-├── test_decode/      # TC1.txt đến TC10.txt cho giải nén
+├── test_encode/      # encode_TC1.txt đến encode_TC15.txt cho nén
+├── test_decode/      # decode_TC1.txt đến decode_TC10.txt cho giải nén
 ├── output/           # Kết quả chạy
 └── README.md         # Bảng test và kết quả mong đợi
 docs/                 # Báo cáo
@@ -68,68 +69,50 @@ chữ số dành để biểu diễn số lần lặp.
 
 ## 4. Hướng dẫn chạy chương trình
 
-Yêu cầu: đã cài trình biên dịch GCC và dùng được lệnh `g++` trong Terminal.
-
-1. Mở Terminal ở thư mục gốc dự án, nơi chứa `common`, `sequential` và `data`.
-2. Mở file `encode.cpp` hoặc `decode.cpp`. Trong `main()`, đổi tên file
-   test trong `inputPath` thành test muốn chạy (`TC1.txt` đến `TC10.txt`).
-   Giữ nguyên `outputPath`.
-3. Biên dịch và chạy chương trình theo các lệnh dưới đây.
-4. Mở file kết quả để xem và đối chiếu với kết quả mong đợi trong test.
-
-| Chương trình | Thư mục đầu vào | File kết quả |
-| --- | --- | --- |
-| Encode tuần tự | `data/test_encode/` | `data/output/encoded.txt` |
-| Encode song song | `data/test_encode/` | `data/output/encoded_parallel.txt` |
-| Decode | `data/test_decode/` | `data/output/decoded.txt` |
-
-**Nén tuần tự**
+Mở Terminal ở gốc dự án. Cần Python 3.9 trở lên và GCC hỗ trợ OpenMP.
+Lệnh sau biên dịch ba bản nén và bản giải nén tuần tự thành `build/rle.exe`.
 
 ```powershell
-g++ sequential/encode.cpp common/file_io.cpp -o sequential/encode.exe
-.\sequential\encode.exe
+python run.py build
 ```
 
-Mở `data/output/encoded.txt` để xem kết quả nén.
-
-**Nén song song với 4 luồng**
-
-```powershell
-g++ -O2 -fopenmp -static parallel/encode.cpp common/file_io.cpp -o parallel/encode.exe
-$env:OMP_NUM_THREADS = "4"
-.\parallel\encode.exe
-```
-
-Đổi số luồng bằng `OMP_NUM_THREADS` rồi chạy lại file `.exe` mà không cần biên dịch lại.
-Chọn cùng test ở hai bản nén để so sánh `encoded_parallel.txt` với `encoded.txt`.
-
-**Chạy decode:**
-
-```powershell
-g++ sequential/decode.cpp common/file_io.cpp -o sequential/decode.exe
-.\sequential\decode.exe
-```
-
-Mở `data/output/decoded.txt` để xem kết quả giải nén.
-
-Dòng `g++` biên dịch code thành `.exe`; dòng tiếp theo chạy file vừa tạo.
-Sau mỗi lần sửa code hoặc đổi test, chạy lại cả hai dòng. Nếu chưa sửa gì,
-chỉ cần dòng chạy `.exe`.
-
-Chương trình không nhập/in trên console. Kết quả được ghi đè vào cùng file
-đầu ra sau mỗi lần chạy. Encode và decode chạy độc lập.
-
-Các lệnh trên dùng cho PowerShell trên Windows. Trình biên dịch và thư viện
-chạy của GCC cần có trong `PATH`.
+Các lệnh dưới đây tự biên dịch khi chưa có file chạy hoặc khi mã nguồn thay đổi.
 
 ## 5. Kiểm thử chương trình
 
-Xem [bảng test](data/README.md). Mỗi file test có kết quả mong đợi ở cuối,
-bắt đầu bằng `# Ket qua mong doi:`. Phần đọc file dừng ở dòng này.
+Chọn một lệnh để chạy toàn bộ test của thuật toán tương ứng.
+
+| Thuật toán | Lệnh | File kết quả trong `data/output/` |
+| --- | --- | --- |
+| Nén tuần tự | `python run.py test sequential encode` | `encode_sequential.txt` |
+| Giải nén tuần tự | `python run.py test sequential decode` | `decode_sequential.txt` |
+| Nén song song | `python run.py test parallel encode` | `encode_parallel.txt` |
+| Nén song song tối ưu | `python run.py test opt encode` | `encode_parallel_prefix_opt.txt` |
+
+Script tìm các file `encode_TC*.txt` hoặc `decode_TC*.txt` theo số thứ tự trong `data/test_encode/` hoặc
+`data/test_decode/`, rồi đối chiếu với chú thích cuối file. Xem [bảng test](data/README.md).
+Terminal báo PASS hoặc FAIL từng test. File kết quả giữ đầu ra của test cuối cùng.
 
 ## 6. Đánh giá hiệu năng
 
-Chưa thực hiện.
+So sánh ba bản nén (tuần tự, song song gốc và Opt) trên tất cả test,
+năm test lớn (TC11–TC15) hoặc riêng TC5.
+
+```powershell
+python run.py compare
+python run.py compare large
+python run.py compare TC5
+```
+
+Mặc định dùng 4 luồng. Thêm `--threads 8` vào cuối lệnh để dùng 8 luồng.
+
+C++ chạy khởi động một lần, sau đó đo 5 đợt bằng `omp_get_wtime()`.
+Mỗi đợt lặp ít nhất 2 ms. Bảng hiển thị trung vị của 5 thời gian trung bình
+cho một lượt nén toàn bộ các dòng (µs), không tính đọc ghi file hay khởi động chương trình.
+Script kiểm tra kết quả trước khi báo thời gian. File rỗng được bỏ qua khi đo.
+
+`Speedup = thời gian tuần tự / thời gian song song`. Giá trị lớn hơn 1 nghĩa là
+bản song song nhanh hơn. TC1–TC10 rất ngắn, chủ yếu dùng để kiểm tra tính đúng.
 
 ## 7. Khai báo sử dụng AI
 
