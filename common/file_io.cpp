@@ -1,10 +1,12 @@
 ﻿#include "file_io.hpp"
 #include <fstream>
+#include <stdexcept>
 
 using namespace std;
 
 vector<string> readLines(const string& path) {
     ifstream file(path);
+    if (!file) throw runtime_error("Cannot read " + path);
     vector<string> lines;
     string line;
 
@@ -20,9 +22,11 @@ vector<string> readLines(const string& path) {
 
 void writeLines(const string& path, const vector<string>& lines) {
     ofstream file(path);
+    file.exceptions(ios::failbit | ios::badbit);
     for (int i = 0; i < int(lines.size()); i++) {
         file << lines[i] << '\n';
     }
+    file.close();
 }
 
 vector<vector<Run>> readRuns(const string& path) {
@@ -48,10 +52,12 @@ vector<vector<Run>> readRuns(const string& path) {
 
 void writeRuns(const string& path, const vector<vector<Run>>& lines) {
     ofstream file(path);
+    file.exceptions(ios::failbit | ios::badbit);
     for (int i = 0; i < int(lines.size()); i++) {
         for (int j = 0; j < int(lines[i].size()); j++) {
             file << lines[i][j].length << lines[i][j].value;
         }
         file << '\n';
     }
+    file.close();
 }

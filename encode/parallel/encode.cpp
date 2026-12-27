@@ -90,17 +90,3 @@ vector<Run> encodeParallel(const string& input) {
     }
     return runs;
 }
-
-int main() {
-    string inputPath = "data/test_encode/TC10.txt";
-    string outputPath = "data/output/encoded_parallel.txt";
-    vector<string> lines = readLines(inputPath);
-    vector<vector<Run>> output;
-
-    for (int i = 0; i < int(lines.size()); i++) {
-        output.push_back(encodeParallel(lines[i]));
-    }
-
-    writeRuns(outputPath, output);
-    return 0;
-}
