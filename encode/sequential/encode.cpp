@@ -1,4 +1,4 @@
-﻿#include "rle.hpp"
+﻿#include "encode.hpp"
 
 using namespace std;
 

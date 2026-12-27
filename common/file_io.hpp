@@ -1,14 +1,10 @@
 ﻿#pragma once
 
+#include "run.hpp"
 #include <string>
 #include <vector>
 
 using namespace std;
-
-struct Run {
-    char value;
-    int length;
-};
 
 vector<string> readLines(const string& path);
 void writeLines(const string& path, const vector<string>& lines);

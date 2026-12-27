@@ -1,4 +1,4 @@
-﻿#include "rle.hpp"
+﻿#include "encode.hpp"
 #include <algorithm>
 #include <omp.h>
 
@@ -68,7 +68,7 @@ vector<Run> encodeParallel(const string& input) {
             Start[m] = n;
         }
 
-        // 3. Scatter. Mỗi đầu run có một vị trí ghi riêng.
+        // 3. Scatter Mỗi đầu run có một vị trí ghi riêng.
         for (int i = L; i < R; i++) {
             if (B[i] == 1) {
                 int j = P[i] - 1;

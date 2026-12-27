@@ -1,4 +1,4 @@
-#include "rle.hpp"
+#include "encode.hpp"
 #include <algorithm>
 #include <omp.h>
 

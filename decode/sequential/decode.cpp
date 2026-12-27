@@ -1,4 +1,4 @@
-﻿#include "rle.hpp"
+﻿#include "decode.hpp"
 
 using namespace std;
 
@@ -10,5 +10,6 @@ string decode(const vector<Run>& runs) {
             output += runs[i].value;
         }
     }
+    
     return output;
 }

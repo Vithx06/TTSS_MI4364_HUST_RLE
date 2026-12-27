@@ -1,5 +1,5 @@
-#include "../sequential/rle.hpp"
-#include "../parallel/rle.hpp"
+#include "encode.hpp"
+#include "file_io.hpp"
 #include <algorithm>
 #include <iostream>
 #include <omp.h>
@@ -29,37 +29,37 @@ double measure(const vector<string>& lines, vector<vector<Run>>& output,
 }
 
 int main(int argc, char* argv[]) try {
-    if (argc != 4 && argc != 5) return 1;
-    string algorithm = argv[1];
-    string inputPath = argv[2];
-    string outputPath = argv[3];
-
-    if (algorithm == "sequential-decode") {
-        vector<vector<Run>> lines = readRuns(inputPath);
-        vector<string> output;
-        for (int i = 0; i < int(lines.size()); i++) {
-            output.push_back(decode(lines[i]));
-        }
-        writeLines(outputPath, output);
-        return 0;
+    if ((argc != 5 && argc != 6) || (argc == 6 && string(argv[5]) != "--time")) {
+        cerr << "Usage: encode <seq|base|opt> <threads> <input> <output> [--time]\n";
+        return 1;
     }
+    string algorithm = argv[1];
+    string count = argv[2];
+    size_t end = 0;
+    int threads = stoi(count, &end);
+    if (end != count.size() || threads < 1) {
+        cerr << "Invalid thread count\n";
+        return 1;
+    }
+    omp_set_dynamic(0);
+    omp_set_num_threads(algorithm == "seq" ? 1 : threads);
 
     vector<Run> (*compress)(const string&) = nullptr;
-    if (algorithm == "sequential-encode") compress = encode;
-    else if (algorithm == "parallel-encode") compress = encodeParallel;
-    else if (algorithm == "parallel-prefix-encode") compress = encodeParallelPrefixOpt;
+    if (algorithm == "seq") compress = encode;
+    else if (algorithm == "base") compress = encodeParallel;
+    else if (algorithm == "opt") compress = encodeParallelPrefixOpt;
     else return 1;
-    vector<string> lines = readLines(inputPath);
+    vector<string> lines = readLines(argv[3]);
     vector<vector<Run>> output(lines.size());
     for (int i = 0; i < int(lines.size()); i++) {
         output[i] = compress(lines[i]);
     }
 
     // Lượt đầu ở trên cũng là lượt khởi động khi đo thời gian.
-    if (argc == 5 && string(argv[4]) == "--time" && !lines.empty()) {
+    if (argc == 6 && !lines.empty()) {
         cout << measure(lines, output, compress);
     }
-    writeRuns(outputPath, output);
+    writeRuns(argv[4], output);
     return 0;
 } catch (const exception& error) {
     cerr << error.what() << '\n';
