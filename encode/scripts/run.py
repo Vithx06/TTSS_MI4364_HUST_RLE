@@ -15,9 +15,9 @@ BUILD = ROOT / "build"
 EXE = BUILD / "encode.exe"
 DATA = ROOT / "experiments"
 SOURCES = ["common/main.cpp", "../common/file_io.cpp", "sequential/encode.cpp",
-           "parallel/encode.cpp", "parallel/encode_prefix_opt.cpp"]
+           "parallel/encode_base.cpp", "parallel/encode_static.cpp"]
 
-THREADS = {"seq": (1,), "base": (1, 3, 8), "opt": (1, 3, 8)}
+THREADS = {"seq": (1,), "base": (1, 3, 8), "static": (1, 3, 8)}
 DESCRIPTIONS = [
     "Tệp rỗng",  # TC01
     "Một ký tự",  # TC02
@@ -62,11 +62,11 @@ def build(force=False):
 
 def compare(selected, threads):
     print(f"Nén RLE với {threads} luồng OpenMP. Đơn vị µs mỗi lượt.")
-    print(f"{'Test':<7}{'Tuần tự':>11}{'Gốc':>12}{'Opt':>12}  {'Speedup (Gốc / Opt)':>20}")
+    print(f"{'Test':<7}{'Tuần tự':>11}{'Gốc':>12}{'Static':>12}  {'Speedup (Gốc / Static)':>20}")
     for path in cases(DATA, DESCRIPTIONS, selected):
         raw, seq = run([EXE, "seq", "1"], path, timed=True)
         par_orig, t_orig = run([EXE, "base", str(threads)], path, timed=True)
-        par_pref, t_pref = run([EXE, "opt", str(threads)], path, timed=True)
+        par_pref, t_pref = run([EXE, "static", str(threads)], path, timed=True)
         if raw != par_orig or raw != par_pref or raw != expected(path):
             raise ValueError(f"{path.name} sai kết quả nén")
         if seq is None or t_orig is None or t_pref is None:

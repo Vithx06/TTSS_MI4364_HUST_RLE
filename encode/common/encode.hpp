@@ -6,4 +6,4 @@
 
 std::vector<Run> encode(const std::string& input);
 std::vector<Run> encodeParallel(const std::string& input);
-std::vector<Run> encodeParallelPrefixOpt(const std::string& input);
+std::vector<Run> encodeParallelPrefixStatic(const std::string& input);

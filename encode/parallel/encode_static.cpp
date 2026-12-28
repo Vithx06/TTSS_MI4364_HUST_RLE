@@ -4,7 +4,7 @@
 
 using namespace std;
 
-vector<Run> encodeParallelPrefixOpt(const string& input) {
+vector<Run> encodeParallelPrefixStatic(const string& input) {
     const int n = input.size();
     if (n == 0) return {};
 
@@ -39,7 +39,7 @@ vector<Run> encodeParallelPrefixOpt(const string& input) {
             first++;
         }
         FirstStart[k] = first;
-        
+
         // 1.2 Đếm số đầu run trong khối
         int sum = 0;
         if (first < R) {
@@ -49,7 +49,7 @@ vector<Run> encodeParallelPrefixOpt(const string& input) {
             }
         }
         BlockSum[k] = sum;
-        
+
         #pragma omp barrier
 
         // PHA 2: Tính thông tin giữa các khối (Offset, NextStart) và cấp phát mảng kết quả runs
@@ -63,7 +63,7 @@ vector<Run> encodeParallelPrefixOpt(const string& input) {
 
             // 2.2. Xác định tổng số run
             const int m = Offset[q - 1] + BlockSum[q - 1];
-            
+
             // 2.3. Duyệt ngược để xác định NextStart: vị trí đầu run gần nhất nằm ở các khối phía sau khối hiện tại
             int next = n;
             for (int t = q - 1; t >= 0; t--) {
@@ -74,15 +74,16 @@ vector<Run> encodeParallelPrefixOpt(const string& input) {
                 }
             }
 
-            // 2.4. Cấp phát mảng kết quả
+            // 2.4. Tạo đủ m phần tử, để pha 3 ghi giá trị lần đầu.
             runs.resize(m);
         }
         // Barrier ngầm ở cuối omp single
 
         // PHA 3: Scan cục bộ song song + Scatter.
-        // Chỉ khối có chứa đầu run mới có trách nhiệm ghi kết quả vào mảng runs.
+        // Khối k ghi đủ cả hai trường cho từng run trong đoạn
+        // [Offset[k], Offset[k] + BlockSum[k]). Các đoạn ghép lại phủ kín [0, m).
         if (BlockSum[k] > 0) {
-            
+
             int j = Offset[k]; //Chỉ số trên vector đầu ra runs
             int prevStart = FirstStart[k]; // Vị trí đầu run đầu tiên ở khối hiện tại
 
@@ -92,8 +93,7 @@ vector<Run> encodeParallelPrefixOpt(const string& input) {
                 if (input[i] != input[i - 1]) {
 
                     // Hoàn thành run trước đó
-                    runs[j].value = input[prevStart];
-                    runs[j].length = i - prevStart;
+                    runs[j] = {input[prevStart], i - prevStart};
 
                     // Cập nhật vị trí đầu run tiếp theo
                     prevStart = i;
@@ -103,8 +103,7 @@ vector<Run> encodeParallelPrefixOpt(const string& input) {
 
             // Hoàn thành run cuối cùng bắt đầu trong khối
             // Đúng cả 3 TH: 1.Run kết thúc đúng tại ranh giới khối, 2.Run kéo dài qua một hoặc nhiều khối, 3.Run cuối cùng của toàn bộ chuỗi.
-            runs[j].value = input[prevStart];
-            runs[j].length = NextStart[k] - prevStart;
+            runs[j] = {input[prevStart], NextStart[k] - prevStart};
         }
     }
 

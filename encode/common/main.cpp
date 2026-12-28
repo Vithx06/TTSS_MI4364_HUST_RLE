@@ -30,7 +30,7 @@ double measure(const vector<string>& lines, vector<vector<Run>>& output,
 
 int main(int argc, char* argv[]) try {
     if ((argc != 5 && argc != 6) || (argc == 6 && string(argv[5]) != "--time")) {
-        cerr << "Usage: encode <seq|base|opt> <threads> <input> <output> [--time]\n";
+        cerr << "Usage: encode <seq|base|static> <threads> <input> <output> [--time]\n";
         return 1;
     }
     string algorithm = argv[1];
@@ -47,7 +47,7 @@ int main(int argc, char* argv[]) try {
     vector<Run> (*compress)(const string&) = nullptr;
     if (algorithm == "seq") compress = encode;
     else if (algorithm == "base") compress = encodeParallel;
-    else if (algorithm == "opt") compress = encodeParallelPrefixOpt;
+    else if (algorithm == "static") compress = encodeParallelPrefixStatic;
     else return 1;
     vector<string> lines = readLines(argv[3]);
     vector<vector<Run>> output(lines.size());

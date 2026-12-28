@@ -63,7 +63,7 @@ vector<Run> encodeParallel(const string& input) {
         #pragma omp single
         {
             m = P[n - 1];
-            runs.resize(m);
+            runs.resize(m, Run{'\0', 0});
             Start.resize(runs.size() + 1);
             Start[m] = n;
         }
