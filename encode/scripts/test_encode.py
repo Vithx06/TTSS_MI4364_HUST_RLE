@@ -34,7 +34,8 @@ DESCRIPTIONS = [
 
 
 def check_algorithms(exe, version, threads, out=DATA / "results"):
-    factor = 8
+    from balance import selected
+    factor = selected(out)
     report = out / "data" if version == "all" and threads is None else ROOT / "build/test"
     modes = THREADS if version == "all" else [version]
     configs = []
