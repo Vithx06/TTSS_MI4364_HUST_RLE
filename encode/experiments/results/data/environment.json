@@ -1,6 +1,6 @@
 {
   "threads": {
-    "date": "2026-12-28T00:44:44.414575+07:00",
+    "date": "2026-12-28T10:32:10.591085+07:00",
     "os": "Windows-11-10.0.26300-SP0",
     "python": "3.14.3",
     "matplotlib": "3.10.8",
@@ -58,10 +58,10 @@
     ],
     "io": "Shared input file pre-read once per size, timed read and text output per trial",
     "openmp": 202111,
-    "run_bytes": 8
+    "run_bytes": 16
   },
   "cores": {
-    "date": "2026-12-28T00:46:28.971446+07:00",
+    "date": "2026-12-28T10:16:23.052828+07:00",
     "os": "Windows-11-10.0.26300-SP0",
     "python": "3.14.3",
     "matplotlib": "3.10.8",
@@ -115,10 +115,11 @@
     ],
     "io": "Generated in RAM during init_ms, io_ms = 0",
     "openmp": 202111,
-    "run_bytes": 8
+    "run_bytes": 16,
+    "filtered_from_full_run": true
   },
   "density": {
-    "date": "2026-12-28T00:46:43.215984+07:00",
+    "date": "2026-12-28T10:18:14.296500+07:00",
     "os": "Windows-11-10.0.26300-SP0",
     "python": "3.14.3",
     "matplotlib": "3.10.8",
@@ -234,10 +235,11 @@
       }
     ],
     "openmp": 202111,
-    "run_bytes": 8
+    "run_bytes": 16,
+    "filtered_from_full_run": true
   },
   "distribution": {
-    "date": "2026-12-28T00:47:22.513339+07:00",
+    "date": "2026-12-28T09:53:13.820676+07:00",
     "os": "Windows-11-10.0.26300-SP0",
     "python": "3.14.3",
     "matplotlib": "3.10.8",
@@ -331,7 +333,7 @@
       }
     ],
     "openmp": 202111,
-    "run_bytes": 8,
+    "run_bytes": 16,
     "balance_flags": [
       "-std=c++17",
       "-Icommon",
@@ -352,7 +354,7 @@
     "balance": "mean active scan time / maximum active scan time in phase 3"
   },
   "memory": {
-    "date": "2026-12-28T00:47:54.840527+07:00",
+    "date": "2026-12-28T10:16:48.490302+07:00",
     "os": "Windows-11-10.0.26300-SP0",
     "python": "3.14.3",
     "matplotlib": "3.10.8",
@@ -507,10 +509,11 @@
     "allocation_ms": "Auxiliary vector initialization + output vector growth, including relocation",
     "memory_scope": "Input payload + output capacity + auxiliary vector capacities, not process peak",
     "openmp": 202111,
-    "run_bytes": 8
+    "run_bytes": 16,
+    "filtered_from_full_run": true
   },
   "design": {
-    "date": "2026-12-28T00:43:53.215122+07:00",
+    "date": "2026-12-28T09:49:03.603754+07:00",
     "os": "Windows-11-10.0.26300-SP0",
     "python": "3.14.3",
     "matplotlib": "3.10.8",
@@ -565,10 +568,10 @@
     ],
     "io": "Generated in RAM during init_ms, io_ms = 0",
     "openmp": 202111,
-    "run_bytes": 8
+    "run_bytes": 16
   },
   "factor": {
-    "date": "2026-12-28T00:42:08.706885+07:00",
+    "date": "2026-12-28T09:47:17.621299+07:00",
     "os": "Windows-11-10.0.26300-SP0",
     "python": "3.14.3",
     "matplotlib": "3.10.8",
@@ -632,6 +635,6 @@
       32
     ],
     "openmp": 202111,
-    "run_bytes": 8
+    "run_bytes": 16
   }
 }
