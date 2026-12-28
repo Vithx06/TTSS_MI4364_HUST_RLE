@@ -15,9 +15,10 @@ BUILD = ROOT / "build"
 EXE = BUILD / "encode.exe"
 DATA = ROOT / "experiments"
 SOURCES = ["common/main.cpp", "../common/file_io.cpp", "sequential/encode.cpp",
-           "parallel/encode_base.cpp", "parallel/encode_static.cpp"]
+           "parallel/encode_base.cpp", "parallel/encode_static.cpp",
+           "parallel/encode_dynamic.cpp"]
 
-THREADS = {"seq": (1,), "base": (1, 3, 8), "static": (1, 3, 8)}
+THREADS = {"seq": (1,), "base": (1, 3, 8), "static": (1, 3, 8), "dynamic": (1, 3, 8)}
 DESCRIPTIONS = [
     "Tệp rỗng",  # TC01
     "Một ký tự",  # TC02
