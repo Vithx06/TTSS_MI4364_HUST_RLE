@@ -14,7 +14,7 @@ from test_cases import run_tests
 BUILD = ROOT / "build"
 EXE = BUILD / "decode.exe"
 DATA = ROOT / "experiments"
-SOURCES = ["common/main.cpp", "../common/file_io.cpp", "sequential/decode.cpp"]
+SOURCES = ["common/main.cpp", "../common/file_io.cpp", "sequential/decode.cpp", "parallel/decode.cpp"]
 
 DESCRIPTIONS = [
     "Tệp rỗng",  # TC01

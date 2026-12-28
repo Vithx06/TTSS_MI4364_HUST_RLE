@@ -3,13 +3,15 @@
 using namespace std;
 
 string decode(const vector<Run>& runs) {
-    string output;
-
-    for (int i = 0; i < int(runs.size()); i++) {
-        for (int j = 0; j < runs[i].length; j++) {
-            output += runs[i].value;
-        }
+    size_t n = 0;
+    for (const Run& run : runs) {
+        n += run.length;
     }
-    
+
+    string output;
+    output.reserve(n);
+    for (const Run& run : runs) {
+        output.append(run.length, run.value);
+    }
     return output;
 }
