@@ -1,0 +1,637 @@
+{
+  "threads": {
+    "date": "2026-12-28T00:44:44.414575+07:00",
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.14.3",
+    "matplotlib": "3.10.8",
+    "compiler": "g++ (Rev4, Built by MSYS2 project) 16.2.0",
+    "flags": [
+      "-std=c++17",
+      "-Icommon",
+      "-I../common",
+      "-O3",
+      "-march=native",
+      "-Wpedantic",
+      "-Wall",
+      "-Wextra",
+      "-fopenmp",
+      "-static"
+    ],
+    "cpu": "AMD Ryzen 5 7535HS with Radeon Graphics",
+    "logical_cpus": 12,
+    "omp_env": {},
+    "omp_dynamic": false,
+    "modes": [
+      "seq",
+      "static"
+    ],
+    "pilot": false,
+    "repeat": 10,
+    "warmup": 1,
+    "seed": 4364,
+    "static_output": "resize without zero fill; parallel scatter writes both Run fields",
+    "distribution": "random",
+    "density": 0.0625,
+    "clock": "std::chrono::steady_clock",
+    "total_ms": "init_ms + io_ms + compute_ms",
+    "compression_ratio": "n / (m * sizeof(Run))",
+    "gpu": [
+      "NVIDIA GeForce RTX 3050 Laptop GPU",
+      "AMD Radeon(TM) Graphics"
+    ],
+    "ram_bytes": 17179869184,
+    "physical_cores": 6,
+    "sizes_MiB": [
+      1,
+      8,
+      32,
+      64,
+      128
+    ],
+    "threads": [
+      1,
+      2,
+      4,
+      6,
+      8,
+      12
+    ],
+    "io": "Shared input file pre-read once per size, timed read and text output per trial",
+    "openmp": 202111,
+    "run_bytes": 8
+  },
+  "cores": {
+    "date": "2026-12-28T00:46:28.971446+07:00",
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.14.3",
+    "matplotlib": "3.10.8",
+    "compiler": "g++ (Rev4, Built by MSYS2 project) 16.2.0",
+    "flags": [
+      "-std=c++17",
+      "-Icommon",
+      "-I../common",
+      "-O3",
+      "-march=native",
+      "-Wpedantic",
+      "-Wall",
+      "-Wextra",
+      "-fopenmp",
+      "-static"
+    ],
+    "cpu": "AMD Ryzen 5 7535HS with Radeon Graphics",
+    "logical_cpus": 12,
+    "omp_env": {},
+    "omp_dynamic": false,
+    "modes": [
+      "seq",
+      "static"
+    ],
+    "pilot": false,
+    "repeat": 10,
+    "warmup": 1,
+    "seed": 4364,
+    "static_output": "resize without zero fill; parallel scatter writes both Run fields",
+    "distribution": "random",
+    "density": 0.0625,
+    "clock": "std::chrono::steady_clock",
+    "total_ms": "init_ms + io_ms + compute_ms",
+    "compression_ratio": "n / (m * sizeof(Run))",
+    "gpu": [
+      "NVIDIA GeForce RTX 3050 Laptop GPU",
+      "AMD Radeon(TM) Graphics"
+    ],
+    "ram_bytes": 17179869184,
+    "physical_cores": 6,
+    "sizes_MiB": [
+      32
+    ],
+    "cores": [
+      2,
+      4,
+      6
+    ],
+    "threads": [
+      4
+    ],
+    "io": "Generated in RAM during init_ms, io_ms = 0",
+    "openmp": 202111,
+    "run_bytes": 8
+  },
+  "density": {
+    "date": "2026-12-28T00:46:43.215984+07:00",
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.14.3",
+    "matplotlib": "3.10.8",
+    "compiler": "g++ (Rev4, Built by MSYS2 project) 16.2.0",
+    "flags": [
+      "-std=c++17",
+      "-Icommon",
+      "-I../common",
+      "-O3",
+      "-march=native",
+      "-Wpedantic",
+      "-Wall",
+      "-Wextra",
+      "-fopenmp",
+      "-static"
+    ],
+    "cpu": "AMD Ryzen 5 7535HS with Radeon Graphics",
+    "logical_cpus": 12,
+    "omp_env": {},
+    "omp_dynamic": false,
+    "modes": [
+      "seq",
+      "static"
+    ],
+    "pilot": false,
+    "repeat": 10,
+    "warmup": 1,
+    "seed": 4364,
+    "static_output": "resize without zero fill; parallel scatter writes both Run fields",
+    "distribution": [
+      "uniform"
+    ],
+    "density": [
+      0.0078125,
+      0.015625,
+      0.03125,
+      0.0625,
+      0.125,
+      0.25,
+      0.5,
+      1.0
+    ],
+    "clock": "std::chrono::steady_clock",
+    "total_ms": "init_ms + io_ms + compute_ms",
+    "compression_ratio": "n / (m * sizeof(Run))",
+    "gpu": [
+      "NVIDIA GeForce RTX 3050 Laptop GPU",
+      "AMD Radeon(TM) Graphics"
+    ],
+    "ram_bytes": 17179869184,
+    "physical_cores": 6,
+    "threads": [
+      1,
+      6
+    ],
+    "io": "Generated in RAM during init_ms, io_ms = 0",
+    "datasets": [
+      {
+        "series": "density",
+        "n": 33554432,
+        "m": 33554432,
+        "distribution": "uniform",
+        "seed": 4364
+      },
+      {
+        "series": "density",
+        "n": 33554432,
+        "m": 16777216,
+        "distribution": "uniform",
+        "seed": 4364
+      },
+      {
+        "series": "density",
+        "n": 33554432,
+        "m": 8388608,
+        "distribution": "uniform",
+        "seed": 4364
+      },
+      {
+        "series": "density",
+        "n": 33554432,
+        "m": 4194304,
+        "distribution": "uniform",
+        "seed": 4364
+      },
+      {
+        "series": "density",
+        "n": 33554432,
+        "m": 2097152,
+        "distribution": "uniform",
+        "seed": 4364
+      },
+      {
+        "series": "density",
+        "n": 33554432,
+        "m": 1048576,
+        "distribution": "uniform",
+        "seed": 4364
+      },
+      {
+        "series": "density",
+        "n": 33554432,
+        "m": 524288,
+        "distribution": "uniform",
+        "seed": 4364
+      },
+      {
+        "series": "density",
+        "n": 33554432,
+        "m": 262144,
+        "distribution": "uniform",
+        "seed": 4364
+      }
+    ],
+    "openmp": 202111,
+    "run_bytes": 8
+  },
+  "distribution": {
+    "date": "2026-12-28T00:47:22.513339+07:00",
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.14.3",
+    "matplotlib": "3.10.8",
+    "compiler": "g++ (Rev4, Built by MSYS2 project) 16.2.0",
+    "flags": [
+      "-std=c++17",
+      "-Icommon",
+      "-I../common",
+      "-O3",
+      "-march=native",
+      "-Wpedantic",
+      "-Wall",
+      "-Wextra",
+      "-fopenmp",
+      "-static"
+    ],
+    "cpu": "AMD Ryzen 5 7535HS with Radeon Graphics",
+    "logical_cpus": 12,
+    "omp_env": {},
+    "omp_dynamic": false,
+    "modes": [
+      "seq",
+      "static",
+      "dynamic"
+    ],
+    "pilot": false,
+    "repeat": 10,
+    "warmup": 1,
+    "seed": 4364,
+    "static_output": "resize without zero fill; parallel scatter writes both Run fields",
+    "distribution": [
+      "half",
+      "random",
+      "sixth",
+      "third",
+      "uniform"
+    ],
+    "density": [
+      0.0625
+    ],
+    "clock": "std::chrono::steady_clock",
+    "total_ms": "init_ms + io_ms + compute_ms",
+    "compression_ratio": "n / (m * sizeof(Run))",
+    "gpu": [
+      "NVIDIA GeForce RTX 3050 Laptop GPU",
+      "AMD Radeon(TM) Graphics"
+    ],
+    "ram_bytes": 17179869184,
+    "physical_cores": 6,
+    "factor": 8,
+    "threads": [
+      1,
+      6
+    ],
+    "io": "Generated in RAM during init_ms, io_ms = 0",
+    "datasets": [
+      {
+        "series": "distribution",
+        "n": 33554432,
+        "m": 2097152,
+        "distribution": "uniform",
+        "seed": 4364
+      },
+      {
+        "series": "distribution",
+        "n": 33554432,
+        "m": 2097152,
+        "distribution": "random",
+        "seed": 4364
+      },
+      {
+        "series": "distribution",
+        "n": 33554432,
+        "m": 2097152,
+        "distribution": "half",
+        "seed": 4364
+      },
+      {
+        "series": "distribution",
+        "n": 33554432,
+        "m": 2097152,
+        "distribution": "third",
+        "seed": 4364
+      },
+      {
+        "series": "distribution",
+        "n": 33554432,
+        "m": 2097152,
+        "distribution": "sixth",
+        "seed": 4364
+      }
+    ],
+    "openmp": 202111,
+    "run_bytes": 8,
+    "balance_flags": [
+      "-std=c++17",
+      "-Icommon",
+      "-I../common",
+      "-O3",
+      "-march=native",
+      "-Wpedantic",
+      "-Wall",
+      "-Wextra",
+      "-fopenmp",
+      "-static",
+      "-DRLE_PROFILE_BALANCE"
+    ],
+    "balance_repeat": 10,
+    "dynamic_blocks": 48,
+    "balance_clock": "std::chrono::steady_clock",
+    "balance_scope": "active scan blocks in phase 3",
+    "balance": "mean active scan time / maximum active scan time in phase 3"
+  },
+  "memory": {
+    "date": "2026-12-28T00:47:54.840527+07:00",
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.14.3",
+    "matplotlib": "3.10.8",
+    "compiler": "g++ (Rev4, Built by MSYS2 project) 16.2.0",
+    "flags": [
+      "-std=c++17",
+      "-Icommon",
+      "-I../common",
+      "-O3",
+      "-march=native",
+      "-Wpedantic",
+      "-Wall",
+      "-Wextra",
+      "-fopenmp",
+      "-static",
+      "-DRLE_PROFILE_MEMORY"
+    ],
+    "cpu": "AMD Ryzen 5 7535HS with Radeon Graphics",
+    "logical_cpus": 12,
+    "omp_env": {},
+    "omp_dynamic": false,
+    "modes": [
+      "seq",
+      "static"
+    ],
+    "pilot": false,
+    "repeat": 10,
+    "warmup": 1,
+    "seed": 4364,
+    "static_output": "resize without zero fill; parallel scatter writes both Run fields",
+    "distribution": [
+      "random",
+      "uniform"
+    ],
+    "density": [
+      0.0078125,
+      0.015625,
+      0.03125,
+      0.0625,
+      0.125,
+      0.25,
+      0.5,
+      1.0
+    ],
+    "clock": "std::chrono::steady_clock",
+    "total_ms": "init_ms + io_ms + compute_ms",
+    "compression_ratio": "n / (m * sizeof(Run))",
+    "gpu": [
+      "NVIDIA GeForce RTX 3050 Laptop GPU",
+      "AMD Radeon(TM) Graphics"
+    ],
+    "ram_bytes": 17179869184,
+    "physical_cores": 6,
+    "threads": [
+      1,
+      6
+    ],
+    "io": "Generated in RAM during init_ms, io_ms = 0",
+    "datasets": [
+      {
+        "series": "size",
+        "n": 1048576,
+        "m": 65536,
+        "distribution": "random",
+        "seed": 4364
+      },
+      {
+        "series": "size",
+        "n": 8388608,
+        "m": 524288,
+        "distribution": "random",
+        "seed": 4364
+      },
+      {
+        "series": "size",
+        "n": 33554432,
+        "m": 2097152,
+        "distribution": "random",
+        "seed": 4364
+      },
+      {
+        "series": "size",
+        "n": 67108864,
+        "m": 4194304,
+        "distribution": "random",
+        "seed": 4364
+      },
+      {
+        "series": "size",
+        "n": 134217728,
+        "m": 8388608,
+        "distribution": "random",
+        "seed": 4364
+      },
+      {
+        "series": "density",
+        "n": 33554432,
+        "m": 33554432,
+        "distribution": "uniform",
+        "seed": 4364
+      },
+      {
+        "series": "density",
+        "n": 33554432,
+        "m": 16777216,
+        "distribution": "uniform",
+        "seed": 4364
+      },
+      {
+        "series": "density",
+        "n": 33554432,
+        "m": 8388608,
+        "distribution": "uniform",
+        "seed": 4364
+      },
+      {
+        "series": "density",
+        "n": 33554432,
+        "m": 4194304,
+        "distribution": "uniform",
+        "seed": 4364
+      },
+      {
+        "series": "density",
+        "n": 33554432,
+        "m": 2097152,
+        "distribution": "uniform",
+        "seed": 4364
+      },
+      {
+        "series": "density",
+        "n": 33554432,
+        "m": 1048576,
+        "distribution": "uniform",
+        "seed": 4364
+      },
+      {
+        "series": "density",
+        "n": 33554432,
+        "m": 524288,
+        "distribution": "uniform",
+        "seed": 4364
+      },
+      {
+        "series": "density",
+        "n": 33554432,
+        "m": 262144,
+        "distribution": "uniform",
+        "seed": 4364
+      }
+    ],
+    "allocation_ms": "Auxiliary vector initialization + output vector growth, including relocation",
+    "memory_scope": "Input payload + output capacity + auxiliary vector capacities, not process peak",
+    "openmp": 202111,
+    "run_bytes": 8
+  },
+  "design": {
+    "date": "2026-12-28T00:43:53.215122+07:00",
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.14.3",
+    "matplotlib": "3.10.8",
+    "compiler": "g++ (Rev4, Built by MSYS2 project) 16.2.0",
+    "flags": [
+      "-std=c++17",
+      "-Icommon",
+      "-I../common",
+      "-O3",
+      "-march=native",
+      "-Wpedantic",
+      "-Wall",
+      "-Wextra",
+      "-fopenmp",
+      "-static"
+    ],
+    "cpu": "AMD Ryzen 5 7535HS with Radeon Graphics",
+    "logical_cpus": 12,
+    "omp_env": {},
+    "omp_dynamic": false,
+    "modes": [
+      "seq",
+      "base",
+      "static"
+    ],
+    "pilot": false,
+    "repeat": 10,
+    "warmup": 1,
+    "seed": 4364,
+    "static_output": "resize without zero fill; parallel scatter writes both Run fields",
+    "distribution": "random",
+    "density": 0.0625,
+    "clock": "std::chrono::steady_clock",
+    "total_ms": "init_ms + io_ms + compute_ms",
+    "compression_ratio": "n / (m * sizeof(Run))",
+    "gpu": [
+      "NVIDIA GeForce RTX 3050 Laptop GPU",
+      "AMD Radeon(TM) Graphics"
+    ],
+    "ram_bytes": 17179869184,
+    "physical_cores": 6,
+    "sizes_MiB": [
+      1,
+      8,
+      32,
+      64,
+      128
+    ],
+    "threads": [
+      1,
+      6
+    ],
+    "io": "Generated in RAM during init_ms, io_ms = 0",
+    "openmp": 202111,
+    "run_bytes": 8
+  },
+  "factor": {
+    "date": "2026-12-28T00:42:08.706885+07:00",
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.14.3",
+    "matplotlib": "3.10.8",
+    "compiler": "g++ (Rev4, Built by MSYS2 project) 16.2.0",
+    "flags": [
+      "-std=c++17",
+      "-Icommon",
+      "-I../common",
+      "-O3",
+      "-march=native",
+      "-Wpedantic",
+      "-Wall",
+      "-Wextra",
+      "-fopenmp",
+      "-static"
+    ],
+    "cpu": "AMD Ryzen 5 7535HS with Radeon Graphics",
+    "logical_cpus": 12,
+    "omp_env": {},
+    "omp_dynamic": false,
+    "modes": [
+      "dynamic"
+    ],
+    "pilot": false,
+    "repeat": 30,
+    "warmup": 1,
+    "seed": 4364,
+    "static_output": "resize without zero fill; parallel scatter writes both Run fields",
+    "distribution": [
+      "uniform",
+      "random",
+      "half",
+      "third",
+      "sixth"
+    ],
+    "density": 0.0625,
+    "clock": "std::chrono::steady_clock",
+    "total_ms": "init_ms + io_ms + compute_ms",
+    "compression_ratio": "n / (m * sizeof(Run))",
+    "gpu": [
+      "NVIDIA GeForce RTX 3050 Laptop GPU",
+      "AMD Radeon(TM) Graphics"
+    ],
+    "ram_bytes": 17179869184,
+    "physical_cores": 6,
+    "threads": [
+      6
+    ],
+    "factors": [
+      1,
+      2,
+      4,
+      6,
+      8,
+      12,
+      16,
+      32
+    ],
+    "selected_factor": 8,
+    "sizes_MiB": [
+      32
+    ],
+    "openmp": 202111,
+    "run_bytes": 8
+  }
+}
