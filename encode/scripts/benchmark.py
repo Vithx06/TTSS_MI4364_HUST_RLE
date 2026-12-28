@@ -176,8 +176,8 @@ def summarize_memory(rows, repeat):
     times = (*TIMES, "allocation_ms", "aux_init_ms", "output_init_ms")
     for r in rows:
         p = r["threads"]
-        elements = {"seq": 0, "static": 4*p}
-        r["aux_theory_bytes"] = elements[r["mode"]] * r["int_bytes"]
+        blocks = 0 if r["mode"] == "seq" else p
+        r["aux_theory_bytes"] = 4 * blocks * r["size_t_bytes"]
         if r["aux_bytes"] < r["aux_theory_bytes"] or r["output_capacity_bytes"] < r["output_bytes"]:
             raise ValueError("Dung lượng cấp phát nhỏ hơn số phần tử cần lưu")
         if r["output_allocations"] < 1 or (r["mode"] != "seq" and r["output_allocations"] != 1):
@@ -200,13 +200,10 @@ def summarize_memory(rows, repeat):
 def benchmark_datasets(exe, section, repeat, info):
     from balance import PARALLEL, distribution_cases, check_blocks
 
-    configs = [("seq", 1), ("static", 6)]
+    configs = [("seq", 1), *PARALLEL] if section == "distribution" else [("seq", 1), ("static", 6)]
     cases = {"density": density_cases, "distribution": distribution_cases,
              "memory": memory_cases}[section]()
     blocks = 6 if section == "distribution" else 0
-    if section == "distribution":
-        configs = [("seq", 1), *PARALLEL]
-        info["modes"] = [mode for mode, _ in configs]
     info.update(threads=[1, 6], io="Generated in RAM during init_ms, io_ms = 0",
                 distribution=sorted({data.distribution for _, data in cases}),
                 density=sorted({data.m/data.n for _, data in cases}),
@@ -222,9 +219,9 @@ def benchmark_datasets(exe, section, repeat, info):
         batch = list(trials(exe, configs, data, repeat=repeat, blocks=blocks, factor=info.get("factor")))
         for row in batch:
             row.update(series=series, mean_run_length=data.n / data.m)
-        if blocks:
-            for row in batch:
+            if blocks:
                 row["factor"] = info["factor"] if row["mode"] == "dynamic" else None
+        if blocks:
             check_blocks(batch, blocks)
         if section == "memory":
             summary.extend(summarize_memory(batch, repeat))
@@ -241,6 +238,10 @@ def experiment(exe, flags, section, out, pilot, profile=None):
     if pilot:
         repeat = 2
     info = environment(flags, repeat, pilot)
+    if section == "distribution":
+        info["modes"] = ["seq", "static", "dynamic"]
+        from balance import selected
+        info["factor"] = selected(out)
     if section == "factor":
         from balance import benchmark_factor
         rows, summary = benchmark_factor(exe, repeat, info)
@@ -268,9 +269,6 @@ def experiment(exe, flags, section, out, pilot, profile=None):
         info.update(sizes_MiB=[32], cores=[2, 4, 6], threads=[4],
                     io="Generated in RAM during init_ms, io_ms = 0")
     else:
-        if section == "distribution":
-            from balance import selected
-            info["factor"] = selected(out)
         rows, summary = benchmark_datasets(exe, section, repeat, info)
     if section in ("threads", "cores"):
         summary = summarize_experiment(rows, repeat)

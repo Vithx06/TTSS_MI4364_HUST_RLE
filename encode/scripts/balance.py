@@ -75,22 +75,22 @@ def profile_balance(exe, repeat, summary, factor):
     return raw
 
 
-def rank(rows):
+def rank(rows, distributions=DISTRIBUTIONS):
     times = {(int(r["factor"]), r["distribution"]): float(r["compute_median_ms"]) for r in rows}
-    if (len(rows) != len(FACTORS) * len(DISTRIBUTIONS)
-            or set(times) != {(k, d) for k in FACTORS for d in DISTRIBUTIONS}
+    if (len(rows) != len(FACTORS) * len(distributions)
+            or set(times) != {(k, d) for k in FACTORS for d in distributions}
             or not all(isfinite(t) and t > 0 for t in times.values())):
         raise ValueError("Thiếu hoặc sai dữ liệu khảo sát k")
-    best = {d: min(times[k, d] for k in FACTORS) for d in DISTRIBUTIONS}
-    return {k: max(times[k, d] / best[d] - 1 for d in DISTRIBUTIONS) for k in FACTORS}
+    best = {d: min(times[k, d] for k in FACTORS) for d in distributions}
+    return {k: max(times[k, d] / best[d] - 1 for d in distributions) for k in FACTORS}
 
 
-def selected(out):
+def selected(out, distributions=DISTRIBUTIONS, default=8):
     path = out / "data/factor_summary.csv"
     if not path.exists():
-        return 8
+        return default
     with path.open(encoding="utf-8-sig", newline="") as stream:
-        scores = rank(list(csv.DictReader(stream)))
+        scores = rank(list(csv.DictReader(stream)), distributions)
     return min(scores, key=scores.get)
 
 
