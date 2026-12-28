@@ -8,11 +8,11 @@ using namespace std;
 vector<Run> encode(const string& input) {
     vector<Run> runs;
 
-    for (int i = 0; i < int(input.size()); i++) {
-        int length = 1;
+    for (size_t i = 0; i < input.size(); i++) {
+        size_t length = 1;
 
         // Đếm các ký tự giống nhau liên tiếp.
-        while (i + 1 < int(input.size()) && input[i] == input[i + 1]) {
+        while (i + 1 < input.size() && input[i] == input[i + 1]) {
             length++;
             i++;
         }

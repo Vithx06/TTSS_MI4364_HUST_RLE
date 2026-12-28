@@ -19,10 +19,10 @@ namespace {
 void verify(const string& input, const vector<Run>& runs) {
     size_t i = 0;
     for (const Run& run : runs) {
-        if (run.length <= 0 || size_t(run.length) > input.size() - i ||
+        if (run.length == 0 || run.length > input.size() - i ||
             (i && input[i - 1] == run.value))
             throw runtime_error("Invalid run boundary");
-        for (int j = 0; j < run.length; ++j)
+        for (size_t j = 0; j < run.length; ++j)
             if (input[i++] != run.value) throw runtime_error("Incorrect run value");
     }
     if (i != input.size()) throw runtime_error("Incomplete output");
@@ -34,7 +34,7 @@ double nowMs() {
 }
 
 void measure(Compressor compress, const string& mode, int threads, const Dataset& data,
-             const string& inputPath, const string& outputPath, int blocks) {
+             const string& inputPath, const string& outputPath, size_t blocks) {
     const bool fromFile = !inputPath.empty();
 #ifdef _WIN32
     DWORD_PTR allowed, systemMask;
@@ -50,11 +50,12 @@ void measure(Compressor compress, const string& mode, int threads, const Dataset
         const double open = nowMs();
         ifstream file(inputPath, ios::binary | ios::ate);
         const streamoff size = file.tellg();
-        if (size <= 0 || size > numeric_limits<int>::max())
+        if (size <= 0 || size > numeric_limits<streamsize>::max() ||
+            static_cast<uintmax_t>(size) > input.max_size())
             throw runtime_error("Cannot read input or invalid file size");
         file.seekg(0);
         const double allocate = nowMs();
-        input.resize(size);
+        input.resize(static_cast<size_t>(size));
         const double read = nowMs();
         if (!file.read(input.data(), size)) throw runtime_error("Incomplete read");
         file.close();
@@ -87,7 +88,7 @@ void measure(Compressor compress, const string& mode, int threads, const Dataset
 
     const auto& runs = output[0];
     verify(input, runs);
-    if (!fromFile && int(runs.size()) != data.m) throw runtime_error("Unexpected run count");
+    if (!fromFile && runs.size() != data.m) throw runtime_error("Unexpected run count");
     const size_t bytes = runs.size() * sizeof(Run);
     const double compute = done - begin;
     cout << setprecision(17)
@@ -105,7 +106,7 @@ void measure(Compressor compress, const string& mode, int threads, const Dataset
          << ",\"total_ms\":" << init + io + compute << ",\"elapsed_ms\":" << finish - start
          << ",\"openmp\":" << _OPENMP;
 #ifdef RLE_PROFILE_MEMORY
-    cout << ",\"int_bytes\":" << sizeof(int)
+    cout << ",\"size_t_bytes\":" << sizeof(size_t)
          << ",\"aux_bytes\":" << memoryStats.aux_bytes
          << ",\"output_capacity_bytes\":" << runs.capacity() * sizeof(Run)
          << ",\"output_allocations\":" << memoryStats.output_allocations
@@ -114,22 +115,22 @@ void measure(Compressor compress, const string& mode, int threads, const Dataset
          << ",\"allocation_ms\":" << memoryStats.aux_ms + memoryStats.output_ms;
 #endif
 #ifdef RLE_PROFILE_BALANCE
-    int assigned = 0;
-    for (int t = 0; t < threads; ++t) {
+    size_t assigned = 0;
+    for (size_t t = 0; t < static_cast<size_t>(threads); ++t) {
         const auto& work = outputWork[t];
         if (work.runs && work.team != threads) throw runtime_error("Unexpected OpenMP team size");
         assigned += work.runs;
         cout << ",\"scan_" << t << "_ms\":" << work.scan_ms
              << ",\"thread_" << t << "_runs\":" << work.runs;
     }
-    if (assigned != int(runs.size())) throw runtime_error("Missing runs in balance profile");
+    if (assigned != runs.size()) throw runtime_error("Missing runs in balance profile");
 #endif
     // Đếm vị trí bắt đầu của các run đã kiểm chứng, ngoài phạm vi đo.
     // Dùng cùng cách chia khối cả khi chạy mốc tuần tự.
     if (blocks) {
         size_t start = 0, j = 0;
-        for (int k = 0; k < blocks; ++k) {
-            const size_t end = (k + 1ULL) * input.size() / blocks;
+        for (size_t k = 0; k < blocks; ++k) {
+            const size_t end = (k + 1) * input.size() / blocks;
             const size_t first = j;
             while (start < end) start += runs[j++].length;
             cout << ",\"block_" << k << "_runs\":" << j - first;

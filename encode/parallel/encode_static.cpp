@@ -8,17 +8,17 @@
 using namespace std;
 
 vector<Run> encodeParallelPrefixStatic(const string& input) {
-    const int n = input.size();
+    const size_t n = input.size();
     if (n == 0) return {};
 
-    const int maxThreads = omp_get_max_threads();
+    const size_t maxThreads = omp_get_max_threads();
 #ifdef RLE_PROFILE_MEMORY
     const auto beginAux = MemoryStats::Clock::now();
 #endif
-    vector<int> BlockSum(maxThreads);
-    vector<int> Offset(maxThreads);
-    vector<int> FirstStart(maxThreads);
-    vector<int> NextStart(maxThreads);
+    vector<size_t> BlockSum(maxThreads);
+    vector<size_t> Offset(maxThreads);
+    vector<size_t> FirstStart(maxThreads);
+    vector<size_t> NextStart(maxThreads);
 #ifdef RLE_PROFILE_MEMORY
     memoryStats.auxiliary(beginAux, BlockSum.capacity() + Offset.capacity() + FirstStart.capacity() + NextStart.capacity());
 #endif
@@ -28,32 +28,32 @@ vector<Run> encodeParallelPrefixStatic(const string& input) {
 
     #pragma omp parallel
     {
-        const int p = omp_get_num_threads();
-        const int k = omp_get_thread_num();
-        const int q = min(p, n);
+        const size_t p = omp_get_num_threads();
+        const size_t k = omp_get_thread_num();
+        const size_t q = min(p, n);
 
         // Xác định phạm vi khối [L, R)
-        int L = n;
-        int R = n;
+        size_t L = n;
+        size_t R = n;
 
         if (k < q) {
-            L = 1LL * k * n / q;
-            R = 1LL * (k + 1) * n / q;
+            L = k * n / q;
+            R = (k + 1) * n / q;
         }
 
         // PHA 1. Reduce song song + tìm đầu run đầu tiên trong khối
         // 1.1 Tìm đầu run đầu tiên trong khối
-        int first = L;
+        size_t first = L;
         while (first < R && first > 0 && input[first] == input[first - 1]) {
             first++;
         }
         FirstStart[k] = first;
 
         // 1.2 Đếm số đầu run trong khối
-        int sum = 0;
+        size_t sum = 0;
         if (first < R) {
             sum = 1;
-            for (int i = first + 1; i < R; i++) {
+            for (size_t i = first + 1; i < R; i++) {
                 sum += (input[i] != input[i - 1]);
             }
         }
@@ -66,16 +66,17 @@ vector<Run> encodeParallelPrefixStatic(const string& input) {
         {
             // 2.1. Exclusive Prefix Sum trên BlockSum: xác định mỗi luồng bắt đầu ghi kết quả từ đâu
             Offset[0] = 0;
-            for (int t = 1; t < q; t++) {
+            for (size_t t = 1; t < q; t++) {
                 Offset[t] = Offset[t - 1] + BlockSum[t - 1];
             }
 
             // 2.2. Xác định tổng số run
-            const int m = Offset[q - 1] + BlockSum[q - 1];
+            const size_t m = Offset[q - 1] + BlockSum[q - 1];
 
             // 2.3. Duyệt ngược để xác định NextStart: vị trí đầu run gần nhất nằm ở các khối phía sau khối hiện tại
-            int next = n;
-            for (int t = q - 1; t >= 0; t--) {
+            size_t next = n;
+            for (size_t t = q; t > 0;) {
+                --t;
                 NextStart[t] = next;
 
                 if (BlockSum[t] > 0) {
@@ -102,11 +103,11 @@ vector<Run> encodeParallelPrefixStatic(const string& input) {
             ScanTimer timer(BlockSum[k]);
 #endif
 
-            int j = Offset[k]; //Chỉ số trên vector đầu ra runs
-            int prevStart = FirstStart[k]; // Vị trí đầu run đầu tiên ở khối hiện tại
+            size_t j = Offset[k]; //Chỉ số trên vector đầu ra runs
+            size_t prevStart = FirstStart[k]; // Vị trí đầu run đầu tiên ở khối hiện tại
 
             // Tìm các đầu run tiếp theo trong khối
-            for (int i = prevStart + 1; i < R; i++) {
+            for (size_t i = prevStart + 1; i < R; i++) {
 
                 if (input[i] != input[i - 1]) {
 

@@ -16,13 +16,13 @@ using namespace std;
 double compareSmall(const vector<string>& lines, vector<vector<Run>>& output,
                const Compressor& compress) {
     vector<double> samples;
-    for (int sample = 0; sample < 5; sample++) {
-        int repeats = 0;
+    for (size_t sample = 0; sample < 5; sample++) {
+        size_t repeats = 0;
         double start = omp_get_wtime();
         double elapsed;
         // Lặp lại test ngắn để tránh đo ở sát độ phân giải của đồng hồ.
         do {
-            for (int i = 0; i < int(lines.size()); i++) {
+            for (size_t i = 0; i < lines.size(); i++) {
                 output[i] = compress(lines[i]);
             }
             repeats++;
@@ -45,10 +45,10 @@ T number(string_view text) {
 }
 
 Dataset dataset(char** args) {
-    return {number<int>(args[0]), number<int>(args[1]), args[2], number<uint32_t>(args[3])};
+    return {number<size_t>(args[0]), number<size_t>(args[1]), args[2], number<uint32_t>(args[3])};
 }
 
-Compressor configure(const string& mode, int threads, int factor) {
+Compressor configure(const string& mode, int threads, size_t factor) {
     if (mode != "seq" && mode != "base" && mode != "static" && mode != "dynamic")
         throw invalid_argument("Unknown algorithm");
     if (threads < 1 || threads > 256 || threads > omp_get_thread_limit() ||
@@ -65,9 +65,9 @@ Compressor configure(const string& mode, int threads, int factor) {
 }
 
 int main(int argc, char* argv[]) try {
-    int factor = 8;
+    size_t factor = 8;
     if (argc >= 4 && string_view(argv[1]) == "--factor") {
-        factor = number<int>(argv[2]);
+        factor = number<size_t>(argv[2]);
         argc -= 2;
         argv += 2;
         const bool measuring = string_view(argv[1]) == "measure";
@@ -98,7 +98,7 @@ int main(int argc, char* argv[]) try {
                 throw invalid_argument("The base comparison uses generated data");
         }
         if ((argc == 9 || argc == 10) && string(argv[4]) == "gen") {
-            const int blocks = argc == 10 ? number<int>(argv[9]) : 0;
+            const size_t blocks = argc == 10 ? number<size_t>(argv[9]) : 0;
             if (blocks > 256) throw invalid_argument("Too many blocks");
             measure(compress, mode, threads, dataset(argv + 5), {}, {}, blocks);
         } else if (argc == 7 && string(argv[4]) == "file") {
@@ -116,7 +116,7 @@ int main(int argc, char* argv[]) try {
     const auto compress = configure(argv[1], number<int>(argv[2]), factor);
     vector<string> lines = readLines(argv[3]);
     vector<vector<Run>> output(lines.size());
-    for (int i = 0; i < int(lines.size()); i++) {
+    for (size_t i = 0; i < lines.size(); i++) {
         output[i] = compress(lines[i]);
     }
 

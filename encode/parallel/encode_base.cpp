@@ -5,39 +5,38 @@
 using namespace std;
 
 vector<Run> encodeParallel(const string& input) {
-    const int n = input.size();
+    const size_t n = input.size();
     if (n == 0) return {};
 
-    vector<int> B(n);
-    vector<int> P(n);
-    vector<int> BlockSum(omp_get_max_threads());
-    vector<int> Offset(BlockSum.size());
-    vector<int> Start;
+    vector<size_t> B(n);
+    vector<size_t> P(n);
+    vector<size_t> BlockSum(omp_get_max_threads());
+    vector<size_t> Offset(BlockSum.size());
+    vector<size_t> Start;
     vector<Run> runs;
-    int m = 0;
+    size_t m = 0;
 
     #pragma omp parallel
     {
-        const int p = omp_get_num_threads();
-        const int k = omp_get_thread_num();
-        const int q = min(p, n);
+        const size_t p = omp_get_num_threads();
+        const size_t k = omp_get_thread_num();
+        const size_t q = min(p, n);
         // Luồng không có khối vẫn tham gia các hàng rào đồng bộ.
-        int L = n, R = n;
-        // 1LL tránh tràn khi nhân trước khi chia khối.
+        size_t L = n, R = n;
         if (k < q) {
-            L = 1LL * k * n / q;
-            R = 1LL * (k + 1) * n / q;
+            L = k * n / q;
+            R = (k + 1) * n / q;
         }
 
         // 1. Đánh dấu biên, kể cả khi run đi qua ranh giới hai khối.
-        for (int i = L; i < R; i++) {
+        for (size_t i = L; i < R; i++) {
             B[i] = (i == 0 || input[i] != input[i - 1]);
         }
         #pragma omp barrier
 
         // 2a. Reduce từng khối.
-        int sum = 0;
-        for (int i = L; i < R; i++) {
+        size_t sum = 0;
+        for (size_t i = L; i < R; i++) {
             sum += B[i];
         }
         BlockSum[k] = sum;
@@ -47,14 +46,14 @@ vector<Run> encodeParallel(const string& input) {
         #pragma omp single
         {
             Offset[0] = 0;
-            for (int j = 1; j < q; j++) {
+            for (size_t j = 1; j < q; j++) {
                 Offset[j] = Offset[j - 1] + BlockSum[j - 1];
             }
         }
 
         // 2c. Inclusive Scan với giá trị khởi tạo là phần bù.
         sum = Offset[k];
-        for (int i = L; i < R; i++) {
+        for (size_t i = L; i < R; i++) {
             sum += B[i];
             P[i] = sum;
         }
@@ -69,9 +68,9 @@ vector<Run> encodeParallel(const string& input) {
         }
 
         // 3. Scatter Mỗi đầu run có một vị trí ghi riêng.
-        for (int i = L; i < R; i++) {
+        for (size_t i = L; i < R; i++) {
             if (B[i] == 1) {
-                int j = P[i] - 1;
+                size_t j = P[i] - 1;
                 runs[j].value = input[i];
                 Start[j] = i;
             }
@@ -79,11 +78,11 @@ vector<Run> encodeParallel(const string& input) {
         #pragma omp barrier
 
         // 4. Chia lại theo số run để tính độ dài.
-        const int qRuns = min(p, m);
+        const size_t qRuns = min(p, m);
         if (k < qRuns) {
-            L = 1LL * k * m / qRuns;
-            R = 1LL * (k + 1) * m / qRuns;
-            for (int j = L; j < R; j++) {
+            L = k * m / qRuns;
+            R = (k + 1) * m / qRuns;
+            for (size_t j = L; j < R; j++) {
                 runs[j].length = Start[j + 1] - Start[j];
             }
         }

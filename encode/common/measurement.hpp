@@ -11,14 +11,12 @@
 #include <array>
 #include <omp.h>
 #endif
-#ifdef RLE_PROFILE_MEMORY
 #include <cstddef>
-#endif
 
 using Compressor = std::function<std::vector<Run>(const std::string&)>;
 
 void measure(Compressor compress, const std::string& mode, int threads, const Dataset& data,
-             const std::string& inputPath = {}, const std::string& outputPath = {}, int blocks = 0);
+             const std::string& inputPath = {}, const std::string& outputPath = {}, std::size_t blocks = 0);
 
 #ifdef RLE_PROFILE_BALANCE
 using BalanceClock = std::chrono::steady_clock;
@@ -30,7 +28,7 @@ inline double elapsedWorkMs(BalanceClock::time_point start) {
 // Mỗi luồng ghi vào một ô riêng. Giới hạn 256 luồng như ở configure().
 struct alignas(64) OutputWork {
     double scan_ms = 0;
-    int runs = 0;
+    std::size_t runs = 0;
     int team = 0;
 };
 
@@ -43,7 +41,7 @@ class ScanTimer {
     BalanceClock::time_point start;
 
 public:
-    explicit ScanTimer(int count) : work(outputWork[omp_get_thread_num()]) {
+    explicit ScanTimer(std::size_t count) : work(outputWork[omp_get_thread_num()]) {
         work.team = omp_get_num_threads();
         work.runs += count;
         start = BalanceClock::now();
@@ -64,11 +62,11 @@ struct MemoryStats {
     std::size_t aux_bytes = 0;
     double aux_ms = 0;
     double output_ms = 0;
-    int output_allocations = 0;
+    std::size_t output_allocations = 0;
 
     void auxiliary(Clock::time_point start, std::size_t capacity) {
         aux_ms += std::chrono::duration<double, std::milli>(Clock::now() - start).count();
-        aux_bytes += capacity * sizeof(int);
+        aux_bytes += capacity * sizeof(std::size_t);
     }
 
     void output(Clock::time_point start) {

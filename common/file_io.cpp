@@ -1,6 +1,8 @@
 ﻿#include "file_io.hpp"
 #include <fstream>
+#include <limits>
 #include <stdexcept>
+#include <utility>
 
 using namespace std;
 
@@ -23,29 +25,43 @@ vector<string> readLines(const string& path) {
 void writeLines(const string& path, const vector<string>& lines) {
     ofstream file(path);
     file.exceptions(ios::failbit | ios::badbit);
-    for (int i = 0; i < int(lines.size()); i++) {
+    for (size_t i = 0; i < lines.size(); i++) {
         file << lines[i] << '\n';
     }
     file.close();
 }
 
 vector<vector<Run>> readRuns(const string& path) {
-    vector<string> lines = readLines(path);
+    return parseRuns(readLines(path));
+}
+
+vector<vector<Run>> parseRuns(const vector<string>& lines) {
     vector<vector<Run>> result;
 
-    for (int i = 0; i < int(lines.size()); i++) {
+    for (const string& line : lines) {
         vector<Run> runs;
-        int length = 0;
-        for (int j = 0; j < int(lines[i].size()); j++) {
-            char c = lines[i][j];
+        size_t length = 0;
+        size_t total = 0;
+        bool hasDigits = false;
+        for (char c : line) {
             if (c >= '0' && c <= '9') {
-                length = length * 10 + (c - '0');
+                const size_t digit = c - '0';
+                if (length > (numeric_limits<size_t>::max() - digit) / 10)
+                    throw invalid_argument("RLE length exceeds SIZE_MAX");
+                length = length * 10 + digit;
+                hasDigits = true;
             } else {
-                runs.push_back({c, length});
+                if (!length) throw invalid_argument("Expected a positive RLE length");
+                if (length > line.max_size() - total)
+                    throw length_error("Decoded line too long");
+                total += length;
+                runs.emplace_back(c, length);
                 length = 0;
+                hasDigits = false;
             }
         }
-        result.push_back(runs);
+        if (hasDigits) throw invalid_argument("Missing character after RLE length");
+        result.push_back(move(runs));
     }
     return result;
 }
@@ -53,8 +69,8 @@ vector<vector<Run>> readRuns(const string& path) {
 void writeRuns(const string& path, const vector<vector<Run>>& lines) {
     ofstream file(path);
     file.exceptions(ios::failbit | ios::badbit);
-    for (int i = 0; i < int(lines.size()); i++) {
-        for (int j = 0; j < int(lines[i].size()); j++) {
+    for (size_t i = 0; i < lines.size(); i++) {
+        for (size_t j = 0; j < lines[i].size(); j++) {
             file << lines[i][j].length << lines[i][j].value;
         }
         file << '\n';
