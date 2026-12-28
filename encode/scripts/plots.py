@@ -12,16 +12,16 @@ from matplotlib.ticker import LogLocator, MaxNLocator, NullLocator, PercentForma
 INK = "#142f47"
 MUTED = "#344e64"
 GRID = "#dce6ee"
-COLORS = {"seq": "#254f79", "static": "#bd481b"}
-NAMES = {"seq": "Tuần tự", "static": "Static"}
+COLORS = {"seq": "#254f79", "static": "#bd481b", "dynamic": "#008071"}
+NAMES = {"seq": "Tuần tự", "static": "Static", "dynamic": "Dynamic"}
 PARTS = [("compute", "Tính toán", "#21598a"), ("init", "Khởi tạo", "#85c8cb"),
          ("io", "Đọc và ghi", "#edaa50")]
 LINES = {"seq": dict(ls="--", lw=2.8, marker="s", ms=8),
          "static": dict(lw=3, marker="D", ms=8)}
 
 
-def line_legend():
-    return [Line2D([], [], color=COLORS[m], label=NAMES[m], **opts) for m, opts in LINES.items()]
+def line_legend(lines=LINES):
+    return [Line2D([], [], color=COLORS[m], label=NAMES[m], **opts) for m, opts in lines.items()]
 
 
 def header(fig, title, subtitle, handles):
@@ -72,30 +72,84 @@ def report_header(fig, title, subtitle, handles):
                handletextpad=.45, handlelength=1.7, labelcolor=INK)
 
 
-def plot_threads(rows, out):
-    fig, ax = plt.subplots(figsize=(11, 7.5))
-    fig.subplots_adjust(left=.11, right=.97, top=.74, bottom=.14)
-    style(ax)
+def plot_scaling(panels, out):
+    """Mỗi hình chỉ dùng một chỉ số. Các ô trong hình dùng chung thang đo."""
     colors = ["#0065ad", "#008066", "#c24a00", "#7540a6", "#b21651"]
-    for (size, group), color, marker in zip(by_size(rows), colors, "osD^v"):
-        data = [r for r in group if r["mode"] == "static"]
-        threads = [r["threads"] for r in data]
-        ax.plot(threads, [r["speedup"] for r in data], marker=marker, color=color,
-                lw=2.6, ms=9, markeredgecolor="white", markeredgewidth=.8, label=f"{size} MiB")
-    ax.plot(threads, threads, "--", color=MUTED, lw=2, label="S = p", zorder=1)
-    report_header(fig, "Hệ số tăng tốc của Static theo số luồng",
-                  f"Trung vị {rows[0]['repeat']} lượt, không tính I/O, đường đứt là mức lý tưởng",
-                  ax.get_lines())
-    ax.set_xticks(threads)
-    ax.set_xlabel("Số luồng", color=INK, fontsize=15, labelpad=9)
-    ax.set_ylabel("Hệ số tăng tốc (lần)", color=INK, fontsize=15, labelpad=9)
-    ax.set_ylim(0, max(r["speedup"] for r in rows) * 1.12)
-    ax.yaxis.set_major_locator(MaxNLocator(8))
-    save(fig, out / "performance.png")
+    count = len(panels)
+    for key, title, ylabel in [("speedup", "Hệ số tăng tốc theo số luồng", "Tăng tốc (lần)"),
+                               ("efficiency", "Hiệu suất song song theo số luồng", "Hiệu suất")]:
+        fig, axes = plt.subplots(1, count, figsize=(8 + 3 * count, 7.4), sharey=True, squeeze=False)
+        fig.subplots_adjust(left=.105 if count == 1 else .078, right=.978, top=.68, bottom=.13, wspace=.12)
+        for ax, (label, rows, mode) in zip(axes[0], panels):
+            style(ax)
+            ax.set_title(label, color=INK, fontsize=16, weight="bold", pad=14)
+            data = [r for r in rows if r["mode"] == mode and r["distribution"] == "random"]
+            threads = sorted({r["threads"] for r in data})
+            if not threads:
+                raise ValueError(f"Thiếu kết quả {label}")
+            for (size, group), color, marker in zip(by_size(data), colors, "osD^v"):
+                if [r["threads"] for r in group] != threads:
+                    raise ValueError(f"Thiếu hoặc trùng cấu hình {label}, {size} MiB")
+                ax.plot(threads, [r[key] for r in group], marker=marker, color=color,
+                        lw=2.5, ms=8, markeredgecolor="white", markeredgewidth=.75, label=f"{size} MiB")
+            ax.axhline(1, ls="--", color=MUTED, lw=1.6, zorder=1)
+            ax.set_xticks(threads)
+            ax.set_xlabel("Số luồng", color=INK, fontsize=14, labelpad=10)
+        first = axes[0, 0]
+        first.set_ylabel(ylabel, color=INK, fontsize=14, labelpad=9)
+        # Cùng thang đo cho hai báo cáo, tự mở rộng nếu lần đo sau vượt khung.
+        limit = 5 if key == "speedup" else 1.2
+        first.set_ylim(0, max(limit, first.dataLim.ymax * 1.04))
+        first.yaxis.set_major_locator(MaxNLocator(7, steps=[1, 2, 5, 10]))
+        if key == "efficiency":
+            first.yaxis.set_major_formatter(PercentFormatter(1, decimals=0))
+        note = "mốc tuần tự (1×)" if key == "speedup" else "mốc 100%"
+        report_header(fig, title, f"Độ dài run ngẫu nhiên, đường nét đứt biểu thị {note}", first.get_lines()[:-1])
+        save(fig, out / f"{key}.png")
+
+
+def plot_threads(rows, out):
+    panels = [("Nén với lịch tĩnh", rows, "static")]
+    plot_scaling(panels, out)
+    plot_time_components(rows, out, "static")
+
+
+def plot_decode_threads(rows, out):
+    plot_scaling([("Giải nén với lịch động", rows, "dynamic")], out)
+    plot_time_components(rows, out, "dynamic")
+
+
+def plot_time_components(rows, out, mode):
+    operation, dimension = ("nén", "đầu vào") if mode == "static" else ("giải nén", "đầu ra")
+    sizes = sorted({r["n"] // 2**20 for r in rows})
+    data = {(r["n"], r["mode"], r["threads"]): r for r in rows}
+    samples = [data[size * 2**20, algorithm, p] for size in sizes
+               for algorithm, p in (("seq", 1), (mode, 6))]
+    positions = [i + shift for i in range(len(sizes)) for shift in (-.18, .18)]
+    fig, ax = plt.subplots(figsize=(12, 7))
+    fig.subplots_adjust(left=.095, right=.98, top=.73, bottom=.14)
+    style(ax)
+    totals = [0.0] * len(samples)
+    for field, label, color in PARTS:
+        values = [r[f"{field}_mean_ms"] for r in samples]
+        ax.bar(positions, values, width=.33, bottom=totals, color=color, label=label)
+        totals = [t + v for t, v in zip(totals, values)]
+    for x, total in zip(positions, totals):
+        ax.annotate(decimal(total, ".1f"), (x, total), xytext=(0, 6),
+                    textcoords="offset points", ha="center", fontsize=12, color=INK)
+    ax.set_ylim(0, max(550, max(totals) * 1.12))
+    ax.set_xticks(range(len(sizes)), sizes)
+    ax.set_xlabel(f"Kích thước {dimension} (MiB)", fontsize=14, color=INK, labelpad=10)
+    ax.set_ylabel("Thời gian trung bình (ms)", fontsize=14, color=INK)
+    report_header(fig, f"Thành phần thời gian {operation}",
+                  f"Mỗi cặp gồm tuần tự bên trái và {NAMES[mode]} 6 luồng bên phải, trung bình {rows[0]['repeat']} lượt",
+                  ax.get_legend_handles_labels()[0])
+    save(fig, out / "time_components.png")
 
 
 def plot_times(rows, out):
-    groups = list(by_size(rows))
+    groups = list(by_size([r for r in rows if r["mode"] in LINES]))
+    lines = LINES
     # Giữ cùng số luồng trên mọi kích thước. Ưu tiên cấu hình chuẩn 6 luồng.
     common = set.intersection(*[{r["threads"] for r in group if r["mode"] == "static"}
                                 for _, group in groups])
@@ -103,14 +157,14 @@ def plot_times(rows, out):
     fig, axes = plt.subplots(1, 2, figsize=(13, 5.8))
     fig.subplots_adjust(left=.072, right=.968, top=.695, bottom=.16, wspace=.21)
     header(fig, "Thời gian nén theo kích thước dữ liệu",
-           f"Tuần tự 1 luồng, tĩnh {reference} luồng, {rows[0]['repeat']} lượt mỗi cấu hình, thang logarit",
-           line_legend())
+           f"Tuần tự 1 luồng, song song {reference} luồng, {rows[0]['repeat']} lượt mỗi cấu hình, thang logarit",
+           line_legend(lines))
     sizes = [size for size, _ in groups]
     for ax, (key, title) in zip(axes, [("compute_median_ms", "Trung vị thời gian tính (ms)"),
                                        ("total_mean_ms", "Tổng trung bình, gồm cả I/O (ms)")]):
         style(ax)
         ax.set_title(title, fontsize=14, color=INK, weight="bold", pad=15)
-        for mode, opts in LINES.items():
+        for mode, opts in lines.items():
             data = [next(r for r in group if r["mode"] == mode and
                          (mode == "seq" or r["threads"] == reference)) for _, group in groups]
             values = [r[key] for r in data]
@@ -149,7 +203,7 @@ def draw_time_pair(left, right, rows):
     labels = []
     for y, r in enumerate(rows):
         mode = r["mode"]
-        labels.append(NAMES[mode] if mode == "seq" else f"Tĩnh {r['threads']} luồng")
+        labels.append(NAMES[mode] if mode == "seq" else f"{NAMES[mode]} {r['threads']} luồng")
         mid = r["compute_median_ms"]
         left.errorbar(mid, y, xerr=[[mid-r["compute_min_ms"]], [r["compute_max_ms"]-mid]],
                       fmt="o", ms=7, capsize=5, color=COLORS[mode], lw=2)
@@ -181,14 +235,14 @@ def plot_cores(rows, out):
     size = rows[0]["n"] // 2**20
     threads = next(r["threads"] for r in rows if r["mode"] != "seq")
     header(fig, "Hiệu năng theo số lõi vật lý",
-           f"{size} MiB, tuần tự 1 luồng, tĩnh {threads} luồng, {rows[0]['repeat']} lượt mỗi cấu hình",
-           [Patch(color=c, label=NAMES[m]) for m, c in COLORS.items()])
+           f"{size} MiB, tuần tự 1 luồng, Static {threads} luồng, {rows[0]['repeat']} lượt mỗi cấu hình",
+           [Patch(color=COLORS[m], label=NAMES[m]) for m in LINES])
     for ax, (key, title) in zip(axes, [("compute_median_ms", "Trung vị và min–max (ms)"),
                                      ("speedup", "Tăng tốc (lần)"), ("core_efficiency", "Hiệu suất theo lõi")]):
         style(ax)
         timing = key == "compute_median_ms"
-        modes = ("seq", "static") if timing else ("static",)
-        width = .40 if timing else .55
+        modes = tuple(LINES) if timing else ("static",)
+        width = .84 / len(modes)
         for j, mode in enumerate(modes):
             group = sorted((r for r in rows if r["mode"] == mode), key=lambda r: r["cores"])
             x = [i + (j-(len(modes)-1)/2)*width for i in range(len(counts))]
@@ -201,7 +255,7 @@ def plot_cores(rows, out):
                 v = r[key]
                 text = f"{v:.1f}" if timing else f"{v:.2f}×" if key == "speedup" else f"{v:.1%}"
                 ax.annotate(text.replace(".", ","), (pos, r["compute_max_ms"] if timing else v), xytext=(0, 5),
-                            textcoords="offset points", ha="center", color=INK, fontsize=10 if timing else 12,
+                            textcoords="offset points", ha="center", color=INK, fontsize=11 if key == "speedup" else 9,
                             bbox=dict(facecolor="white", edgecolor="none", pad=.25))
         ax.set_title(title, color=INK, weight="bold", fontsize=14, pad=14)
         ax.set_xticks(range(len(counts)), [f"{k} lõi" for k in counts])
@@ -224,96 +278,77 @@ def plot_density(rows, out):
         lengths = [int(r["mean_run_length"]) for r in group]
         ax.plot(range(len(group)), [r["compute_median_ms"] for r in group],
                 color=COLORS[mode], **LINES[mode])
-        for x, r in enumerate(group):
-            ax.annotate(decimal(r["compute_median_ms"], ".1f"), (x, r["compute_median_ms"]),
-                        xytext=(9 if mode == "seq" and x in (1, 2) else 0, 12 if mode == "seq" else -19), textcoords="offset points",
-                        fontsize=13, weight="bold", ha="center", color=COLORS[mode],
-                        bbox=dict(facecolor="white", edgecolor="none", pad=.35))
-    ax.set_ylim(0, max(r["compute_median_ms"] for r in rows)*1.15)
+    ax.set_yscale("log")
+    ax.yaxis.set_major_locator(LogLocator(subs=(1, 2, 5)))
+    ax.yaxis.set_major_formatter(tick)
+    ax.yaxis.set_minor_locator(NullLocator())
+    ax.margins(y=.14)
     ax.tick_params(axis="x", pad=16)
     ax.set_xticks(range(len(lengths)), lengths)
     ax.set_xlabel("Độ dài run trung bình (ký tự)", color=INK, fontsize=15, labelpad=9)
-    ax.set_ylabel("Thời gian tính toán (ms)", color=INK, fontsize=15, labelpad=9)
+    ax.set_ylabel("Thời gian tính toán (ms, thang logarit)", color=INK, fontsize=15, labelpad=9)
     save(fig, out / "density.png")
 
 
-def plot_distribution(rows, out):
-    names = {"uniform": "Đều", "random": "Ngẫu nhiên", "half": "Nửa đầu",
-             "third": "1/3 đầu", "sixth": "1/6 đầu"}
-    modes = {"static": COLORS["static"], "dynamic": "#008071"}
-    factor = next(r["factor"] for r in rows if r["mode"] == "dynamic")
+def plot_distribution(rows, out, *, decode=False):
+    names = {"uniform": "Đều", "random": "Ngẫu nhiên"}
+    if decode:
+        names["skewed"] = "Lệch"
+        modes = ("seq", "dynamic")
+        operation, dimension, xlabel = "Giải nén", "Đầu ra", "Phân bố độ dài run"
+    else:
+        names.update(half="Nửa đầu", third="1/3 đầu", sixth="1/6 đầu")
+        modes = ("seq", "static", "dynamic")
+        operation, dimension, xlabel = "Nén", "Đầu vào", "Phân bố vị trí đầu run"
+
     data = {(r["distribution"], r["mode"]): r for r in rows}
-    fig, axes = plt.subplots(1, 2, figsize=(12, 8.5), sharey=True)
-    fig.subplots_adjust(left=.17, right=.975, top=.70, bottom=.085, wspace=.1)
-    report_header(fig, "Cân bằng tải theo phân bố đầu run",
-           f"32 MiB, mật độ 6,25%, 6 luồng, k = {factor}, trung vị {rows[0]['repeat']} lượt",
-           [Patch(color=c, label=m.capitalize()) for m, c in modes.items()])
-    for ax, key, title in zip(axes, ("compute_median_ms", "balance_median"),
-                              ("Thời gian nén (ms)", "Cân bằng tải ở pha 3 (%)")):
-        style(ax, "x")
-        ax.set_title(title, color=INK, fontsize=16, weight="bold", pad=14)
-        for j, (mode, color) in enumerate(modes.items()):
-            values = [data[name, mode][key] for name in names]
-            y = [i + (j - .5)*.35 for i in range(len(names))]
-            bars = ax.barh(y, values, height=.29, color=color)
-            fmt = ".1%" if key == "balance_median" else ".2f"
-            ax.bar_label(bars, labels=[decimal(v, fmt) for v in values],
-                         padding=5, color=INK, fontsize=13, weight="bold")
-        for i in range(1, len(names)):
-            ax.axhline(i-.5, color=GRID, lw=.8)
-    axes[0].set_yticks(range(len(names)), names.values())
-    axes[0].set_ylim(len(names)-.5, -.5)
-    axes[0].set_xlim(0, axes[0].dataLim.xmax*1.28)
-    axes[0].xaxis.set_major_locator(MaxNLocator(5))
-    axes[1].set_xlim(0, 1.27)
-    axes[1].set_xticks([0, .25, .5, .75, 1])
-    axes[1].xaxis.set_major_formatter(PercentFormatter(1, decimals=0))
+    factor = data["uniform", "dynamic"]["factor"]
+    subtitle = (f"{dimension} 32 MiB, 2 097 152 run, Dynamic k = {factor}, "
+                f"trung vị {rows[0]['repeat']} lượt đo")
+    fig, ax = plt.subplots(figsize=(13, 7))
+    fig.subplots_adjust(left=.10, right=.97, top=.73, bottom=.15)
+    style(ax)
+    width = .82 / len(modes)
+    for i, mode in enumerate(modes):
+        values = [data[d, mode]["compute_median_ms"] for d in names]
+        x = [j + (i - (len(modes) - 1) / 2) * width for j in range(len(names))]
+        threads = data["uniform", mode]["threads"]
+        bars = ax.bar(x, values, width=.92 * width, color=COLORS[mode],
+                      label=f"{NAMES[mode]} ({threads} luồng)")
+        ax.bar_label(bars, labels=[decimal(v, ".2f") for v in values], padding=5,
+                     color=INK, fontsize=12)
+    ax.set_xticks(range(len(names)), names.values())
+    ax.set_ylim(0, max(50, ax.dataLim.ymax * 1.14))
+    ax.set_xlabel(xlabel, fontsize=14, color=INK, labelpad=10)
+    ax.set_ylabel("Thời gian tính toán (ms)", fontsize=14, color=INK)
+    report_header(fig, f"{operation} theo {xlabel.lower()} (thời gian tính toán)", subtitle,
+                  ax.get_legend_handles_labels()[0])
     save(fig, out / "distribution.png")
 
 
-def pair_figure(title, subtitle, labels):
-    fig, axes = plt.subplots(1, 2, figsize=(14, 6))
-    fig.subplots_adjust(left=.075, right=.965, top=.68, bottom=.16, wspace=.23)
-    header(fig, title, subtitle, line_legend())
-    for ax, label in zip(axes, labels):
-        style(ax)
-        ax.set_title(label, fontsize=14, color=INK, weight="bold", pad=15)
-    return fig, axes
-
-
-def plot_memory(rows, out):
-    details = out / "details"
-    details.mkdir(exist_ok=True)
-    for series in ("size", "density"):
-        by_size = series == "size"
-        condition = "Mật độ 6,25%, phân bố ngẫu nhiên" if by_size else "32 MiB, đầu run cách đều"
-        fig, (space, cost) = pair_figure(
-            "Bộ nhớ và chi phí cấp phát",
-            f"{condition}, tĩnh 6 luồng, {rows[0]['repeat']} lượt mỗi cấu hình",
-            ("Dung lượng các vùng dữ liệu (MiB)", "Trung vị thời gian cấp phát và khởi tạo (ms)"))
-        key = "n" if by_size else "mean_run_length"
-        for mode in LINES:
-            group = sorted((r for r in rows if r["series"] == series and r["mode"] == mode),
-                           key=lambda r: r[key])
-            labels = [int(r[key] / (2**20 if by_size else 1)) for r in group]
-            x = range(len(group))
-            # Khi size = capacity, tuần tự và tĩnh chỉ chênh vài byte.
-            # Hình vuông rỗng vẫn nhìn thấy khi hai đường trùng nhau.
-            marker = dict(LINES[mode])
-            if mode == "seq":
-                marker.update(ms=10, mfc="none", mew=1.5)
-            space.plot(x, [r["buffer_bytes"]/2**20 for r in group], color=COLORS[mode], **marker)
-            cost.plot(x, [r["allocation_median_ms"] for r in group], color=COLORS[mode], **LINES[mode])
-        for ax in (space, cost):
-            ax.set_yscale("log")
-            ax.yaxis.set_major_locator(LogLocator(subs=(1, 3)))
-            ax.yaxis.set_major_formatter(tick)
-            ax.yaxis.set_minor_locator(NullLocator())
-            ax.margins(y=.12)
-            ax.set_xticks(x, labels)
-            ax.set_xlabel("Kích thước đầu vào (MiB)" if by_size else "Độ dài run trung bình (ký tự)",
-                          color=MUTED, labelpad=9, fontsize=12)
-        save(fig, out / "memory.png" if by_size else details / "memory_density.png")
+def plot_balance(rows, out):
+    names = {"uniform": "Đều", "random": "Ngẫu nhiên", "half": "Nửa đầu",
+             "third": "1/3 đầu", "sixth": "1/6 đầu"}
+    data = {(r["distribution"], r["mode"]): r for r in rows}
+    factor = data["uniform", "dynamic"]["factor"]
+    fig, ax = plt.subplots(figsize=(13, 7))
+    fig.subplots_adjust(left=.10, right=.97, top=.73, bottom=.15)
+    style(ax)
+    for mode, shift in [("static", -.18), ("dynamic", .18)]:
+        values = [data[d, mode]["balance_median"] for d in names]
+        bars = ax.bar([i + shift for i in range(len(names))], values, width=.33,
+                      color=COLORS[mode], label=NAMES[mode])
+        ax.bar_label(bars, labels=[decimal(v, ".1%") for v in values], padding=5,
+                     color=INK, fontsize=12)
+    ax.set_xticks(range(len(names)), names.values())
+    ax.set_ylim(0, 1.12)
+    ax.yaxis.set_major_formatter(PercentFormatter(1, decimals=0))
+    ax.set_xlabel("Phân bố vị trí đầu run", fontsize=14, color=INK, labelpad=10)
+    ax.set_ylabel("Mức cân bằng tải", fontsize=14, color=INK)
+    report_header(fig, "Cân bằng tải ở pha 3 khi nén",
+                  f"Đầu vào 32 MiB, 6 luồng, Dynamic k = {factor}, trung vị {rows[0]['repeat']} lượt đo",
+                  ax.get_legend_handles_labels()[0])
+    save(fig, out / "balance.png")
 
 
 def plot_design(rows, out):
@@ -342,9 +377,9 @@ def plot_design(rows, out):
     save(fig, out / "design.png")
 
 
-PLOTS = {"factor": (), "design": (plot_design,), "threads": (plot_threads,), "cores": (),
-         "density": (plot_density,), "distribution": (plot_distribution,), "memory": ()}
-EXTRA_PLOTS = {"threads": (plot_times,), "cores": (plot_cores,), "memory": (plot_memory,)}
+PLOTS = {"factor": (), "design": (plot_design,), "threads": (plot_threads,), "cores": (plot_cores,),
+         "density": (plot_density,), "distribution": (plot_distribution, plot_balance), "memory": ()}
+EXTRA_PLOTS = {"threads": (plot_times,)}
 
 
 def redraw(out, details=False, design=False):
@@ -378,7 +413,7 @@ if __name__ == "__main__":
     parser.add_argument("--pilot", action="store_true", help="Dùng kết quả chạy thử")
     root = Path(__file__).resolve().parents[1]
     parser.add_argument("--design", action="store_true", help="Chỉ vẽ đối chiếu ba phiên bản")
-    parser.add_argument("--details", action="store_true", help="Vẽ thêm thời gian, số lõi và bộ nhớ")
+    parser.add_argument("--details", action="store_true", help="Vẽ thêm chi tiết thời gian")
     args = parser.parse_args()
     directory = root / ("build/pilot" if args.pilot else "experiments/results")
     if not redraw(directory, args.details, args.design):
