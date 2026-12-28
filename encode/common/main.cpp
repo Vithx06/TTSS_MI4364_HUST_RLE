@@ -1,6 +1,9 @@
 #include "encode.hpp"
 #include "file_io.hpp"
 #include <functional>
+#include "generate.hpp"
+#include <filesystem>
+#include <fstream>
 #include <algorithm>
 #include <charconv>
 #include <stdexcept>
@@ -43,6 +46,10 @@ T number(string_view text) {
     return value;
 }
 
+Dataset dataset(char** args) {
+    return {number<int>(args[0]), number<int>(args[1]), args[2], number<uint32_t>(args[3])};
+}
+
 Compressor configure(const string& mode, int threads, int factor) {
     if (mode != "seq" && mode != "base" && mode != "static" && mode != "dynamic")
         throw invalid_argument("Unknown algorithm");
@@ -67,6 +74,15 @@ int main(int argc, char* argv[]) try {
         argv += 2;
         if (factor < 1 || factor > 256 || string_view(argv[1]) != "dynamic")
             throw invalid_argument("Expected factor 1..256 for dynamic");
+    }
+    if (argc == 7 && string(argv[1]) == "generate") {
+        if (filesystem::exists(argv[6])) throw invalid_argument("Output already exists");
+        const auto input = generate(dataset(argv + 2));
+        ofstream file(argv[6], ios::binary);
+        file.exceptions(ios::failbit | ios::badbit);
+        file.write(input.data(), input.size());
+        file.close();
+        return 0;
     }
     if ((argc != 5 && argc != 6) || (argc == 6 && string(argv[5]) != "--time"))
         throw invalid_argument("Expected MODE THREADS INPUT OUTPUT [--time]");

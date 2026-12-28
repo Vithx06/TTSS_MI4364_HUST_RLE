@@ -7,12 +7,13 @@ import shutil
 import subprocess
 import sys
 
+from generate import add_options, from_args, generate_file
 from test_encode import THREADS, compare, check_algorithms
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build"
 EXE = BUILD / "encode.exe"
-SOURCES = ["common/main.cpp", "../common/file_io.cpp", "sequential/encode.cpp",
+SOURCES = ["common/main.cpp", "common/generate.cpp", "../common/file_io.cpp", "sequential/encode.cpp",
            "parallel/encode_base.cpp", "parallel/encode_static.cpp",
            "parallel/encode_dynamic.cpp"]
 
@@ -46,9 +47,17 @@ def main():
     check.add_argument("--threads", type=int, help="Chỉ kiểm thử song song với số luồng này")
     bench.add_argument("--threads", type=int, default=4, help="Số luồng OpenMP, mặc định 4")
 
+    create = commands.add_parser("generate", help="Sinh tệp đầu vào A-Z, không ghi đè")
+    create.add_argument("output", type=Path)
+    add_options(create)
     args = parser.parse_args()
     if args.command == "build":
         build(force=True)
+        return 0
+    if args.command == "generate":
+        build()
+        generate_file(EXE, from_args(args), args.output)
+        print(f"Đã tạo tệp  {args.output.resolve()}")
         return 0
     if args.threads is not None and args.threads < 1:
         parser.error("Số luồng phải lớn hơn 0")
