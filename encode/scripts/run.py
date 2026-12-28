@@ -7,40 +7,14 @@ import shutil
 import subprocess
 import sys
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT.parent / "common"))
-from test_cases import cases, expected, run, run_tests
+from test_encode import THREADS, compare, check_algorithms
 
+ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build"
 EXE = BUILD / "encode.exe"
-DATA = ROOT / "experiments"
 SOURCES = ["common/main.cpp", "../common/file_io.cpp", "sequential/encode.cpp",
            "parallel/encode_base.cpp", "parallel/encode_static.cpp",
            "parallel/encode_dynamic.cpp"]
-
-THREADS = {"seq": (1,), "base": (1, 3, 8), "static": (1, 3, 8), "dynamic": (1, 3, 8)}
-DESCRIPTIONS = [
-    "Tệp rỗng",  # TC01
-    "Một ký tự",  # TC02
-    "Một run dài 5",  # TC03
-    "Hai dòng gồm nhiều run",  # TC04
-    "Các ký tự khác nhau",  # TC05
-    "Hai ký tự xen kẽ",  # TC06
-    "Độ dài có hai chữ số",  # TC07
-    "Khoảng trắng giữa hai run",  # TC08
-    "Hai dòng độc lập",  # TC09
-    "Dòng trống giữa hai dòng cùng ký tự",  # TC10
-    "Run đi qua nhiều biên phân hoạch",  # TC11
-    "8 ký tự cho 8 luồng",  # TC12
-    "Đầu run trùng biên khi chia 3 khối",  # TC13
-    "Chia 3 dư 1 và ít ký tự hơn 8 luồng",  # TC14
-    "Chia 3 dư 2",  # TC15
-    "Một run phủ toàn bộ 24 ký tự",  # TC16
-    "Đầu run tập trung ở cuối",  # TC17
-    "Đầu run tập trung ở đầu",  # TC18
-    "Run ở giữa đi qua nhiều khối",  # TC19
-    "Độ dài có 3, 2 và 1 chữ số",  # TC20
-]
 
 
 def build(force=False):
@@ -59,23 +33,6 @@ def build(force=False):
         flags.append("-static")
     subprocess.run([compiler, *flags, *SOURCES, "-o", EXE], cwd=ROOT, env=env, check=True)
     print("Đã biên dịch build/encode.exe")
-
-
-def compare(selected, threads):
-    print(f"Nén RLE với {threads} luồng OpenMP. Đơn vị µs mỗi lượt.")
-    print(f"{'Test':<7}{'Tuần tự':>11}{'Gốc':>12}{'Static':>12}  {'Speedup (Gốc / Static)':>20}")
-    for path in cases(DATA, DESCRIPTIONS, selected):
-        raw, seq = run([EXE, "seq", "1"], path, timed=True)
-        par_orig, t_orig = run([EXE, "base", str(threads)], path, timed=True)
-        par_pref, t_pref = run([EXE, "static", str(threads)], path, timed=True)
-        if raw != par_orig or raw != par_pref or raw != expected(path):
-            raise ValueError(f"{path.name} sai kết quả nén")
-        if seq is None or t_orig is None or t_pref is None:
-            print(f"{path.stem:<7}File rỗng, bỏ qua đo thời gian")
-        else:
-            s_orig = f"{seq/t_orig:.2f}x"
-            s_pref = f"{seq/t_pref:.2f}x"
-            print(f"{path.stem:<7}{seq:11.1f}{t_orig:12.1f}{t_pref:12.1f}  {s_orig:>8} / {s_pref:>8}")
 
 
 def main():
@@ -97,15 +54,9 @@ def main():
         parser.error("Số luồng phải lớn hơn 0")
     if args.command == "test":
         build()
-        modes = THREADS if args.version == "all" else [args.version]
-        configs = []
-        for mode in modes:
-            counts = (args.threads,) if args.threads and mode != "seq" else THREADS[mode]
-            for count in counts:
-                configs.append((mode, count, [EXE, mode, str(count)]))
-        return 0 if run_tests(DATA, DESCRIPTIONS, configs) else 1
+        return 0 if check_algorithms(EXE, args.version, args.threads) else 1
     build()
-    compare(args.case, args.threads)
+    compare(EXE, args.case, args.threads)
     return 0
 
 

@@ -63,7 +63,7 @@ def display(value):
     return value.removesuffix(b"\n").decode("ascii", errors="backslashreplace").replace("\n", r"\n")
 
 
-def run_tests(data, descriptions, configurations):
+def run_tests(data, descriptions, configurations, *, report_dir=None):
     rows = []
     for path, label in zip(cases(data, descriptions), descriptions):
         answer = expected(path)
@@ -80,8 +80,8 @@ def run_tests(data, descriptions, configurations):
             rows.append([path.stem, mode, threads, summary, value, status, label, detail])
             print(path.stem, mode, threads, status, detail)
 
-    report = data / "results" / "correctness.csv"
-    report.parent.mkdir(exist_ok=True)
+    report = (report_dir or data / "results") / "correctness.csv"
+    report.parent.mkdir(parents=True, exist_ok=True)
     with report.open("w", encoding="utf-8-sig", newline="") as stream:
         writer = csv.writer(stream)
         writer.writerow(["case", "mode", "threads", "expected", "actual", "status", "description", "detail"])
