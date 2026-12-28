@@ -13,15 +13,24 @@ from test_encode import THREADS, compare, check_algorithms
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build"
 EXE = BUILD / "encode.exe"
-SOURCES = ["common/main.cpp", "common/generate.cpp", "../common/file_io.cpp", "sequential/encode.cpp",
+MEMORY_EXE = BUILD / "encode_memory.exe"
+BALANCE_EXE = BUILD / "encode_balance.exe"
+SOURCES = ["common/main.cpp", "common/generate.cpp", "common/measurement.cpp",
+           "../common/file_io.cpp", "sequential/encode.cpp",
            "parallel/encode_base.cpp", "parallel/encode_static.cpp",
            "parallel/encode_dynamic.cpp"]
 
 
-def build(force=False):
+FLAGS = ["-std=c++17", "-Icommon", "-I../common", "-O3", "-march=native",
+         "-Wpedantic", "-Wall", "-Wextra", "-fopenmp"]
+if os.name == "nt":
+    FLAGS.append("-static")
+
+
+def build(force=False, exe=EXE, flags=FLAGS, *, quiet=False):
     files = [ROOT / name for name in SOURCES] + list(ROOT.glob("common/*.hpp"))
     files += list((ROOT.parent / "common").glob("*.hpp")) + [Path(__file__)]
-    if not force and EXE.exists() and all(f.stat().st_mtime <= EXE.stat().st_mtime for f in files):
+    if not force and exe.exists() and all(f.stat().st_mtime <= exe.stat().st_mtime for f in files):
         return
     compiler = shutil.which("g++")
     if not compiler:
@@ -29,11 +38,9 @@ def build(force=False):
     env = os.environ.copy()
     env["PATH"] = str(Path(compiler).parent) + os.pathsep + env["PATH"]
     BUILD.mkdir(exist_ok=True)
-    flags = ["-std=c++17", "-Icommon", "-I../common", "-O2", "-Wall", "-Wextra", "-fopenmp"]
-    if os.name == "nt":
-        flags.append("-static")
-    subprocess.run([compiler, *flags, *SOURCES, "-o", EXE], cwd=ROOT, env=env, check=True)
-    print("Đã biên dịch build/encode.exe")
+    subprocess.run([compiler, *flags, *SOURCES, "-o", exe], cwd=ROOT, env=env, check=True)
+    if not quiet:
+        print(f"Đã biên dịch  {exe.resolve()}", flush=True)
 
 
 def main():
@@ -59,7 +66,7 @@ def main():
         generate_file(EXE, from_args(args), args.output)
         print(f"Đã tạo tệp  {args.output.resolve()}")
         return 0
-    if args.threads is not None and args.threads < 1:
+    if args.threads is not None and not 1 <= args.threads <= 256:
         parser.error("Số luồng phải lớn hơn 0")
     if args.command == "test":
         build()

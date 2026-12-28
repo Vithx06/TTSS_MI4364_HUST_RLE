@@ -1,18 +1,16 @@
 #include "encode.hpp"
 #include "file_io.hpp"
-#include <functional>
-#include "generate.hpp"
-#include <filesystem>
-#include <fstream>
+#include "measurement.hpp"
 #include <algorithm>
 #include <charconv>
+#include <filesystem>
+#include <fstream>
 #include <stdexcept>
 #include <string_view>
 #include <iostream>
 #include <omp.h>
 
 using namespace std;
-using Compressor = function<vector<Run>(const string&)>;
 
 // Đo một lượt nén toàn bộ các dòng đã đọc vào bộ nhớ.
 double compareSmall(const vector<string>& lines, vector<vector<Run>>& output,
@@ -72,7 +70,9 @@ int main(int argc, char* argv[]) try {
         factor = number<int>(argv[2]);
         argc -= 2;
         argv += 2;
-        if (factor < 1 || factor > 256 || string_view(argv[1]) != "dynamic")
+        const bool measuring = string_view(argv[1]) == "measure";
+        const int modeIndex = measuring ? 2 : 1;
+        if (factor < 1 || factor > 256 || argc <= modeIndex || string_view(argv[modeIndex]) != "dynamic")
             throw invalid_argument("Expected factor 1..256 for dynamic");
     }
     if (argc == 7 && string(argv[1]) == "generate") {
@@ -84,8 +84,35 @@ int main(int argc, char* argv[]) try {
         file.close();
         return 0;
     }
+    if (argc >= 2 && string(argv[1]) == "measure") {
+        if (argc != 9 && argc != 10 && argc != 7)
+            throw invalid_argument("Expected measure MODE THREADS gen N M DISTRIBUTION SEED [BLOCKS] or file INPUT OUTPUT");
+        const string mode = argv[2];
+        const int threads = number<int>(argv[3]);
+        const auto compress = configure(mode, threads, factor);
+        if (mode == "base") {
+#ifdef RLE_PROFILE_MEMORY
+            throw invalid_argument("Memory profiling requires seq or static");
+#endif
+            if (string(argv[4]) != "gen")
+                throw invalid_argument("The base comparison uses generated data");
+        }
+        if ((argc == 9 || argc == 10) && string(argv[4]) == "gen") {
+            const int blocks = argc == 10 ? number<int>(argv[9]) : 0;
+            if (blocks > 256) throw invalid_argument("Too many blocks");
+            measure(compress, mode, threads, dataset(argv + 5), {}, {}, blocks);
+        } else if (argc == 7 && string(argv[4]) == "file") {
+            if (filesystem::exists(argv[6])) throw invalid_argument("Output already exists");
+            measure(compress, mode, threads, {}, argv[5], argv[6]);
+        } else {
+            throw invalid_argument("Invalid measurement source");
+        }
+        return 0;
+    }
     if ((argc != 5 && argc != 6) || (argc == 6 && string(argv[5]) != "--time"))
         throw invalid_argument("Expected MODE THREADS INPUT OUTPUT [--time]");
+    if (argc == 6 && string(argv[1]) == "base")
+        throw invalid_argument("Use the design experiment to time base");
     const auto compress = configure(argv[1], number<int>(argv[2]), factor);
     vector<string> lines = readLines(argv[3]);
     vector<vector<Run>> output(lines.size());

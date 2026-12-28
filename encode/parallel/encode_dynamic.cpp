@@ -1,4 +1,7 @@
 #include "encode.hpp"
+#if defined(RLE_PROFILE_BALANCE) || defined(RLE_PROFILE_MEMORY)
+#include "measurement.hpp"
+#endif
 #include <algorithm>
 #include <omp.h>
 
@@ -9,10 +12,16 @@ vector<Run> encodeParallelPrefixDynamic(const string& input, int blocksPerThread
     if (n == 0) return {};
 
     const int maxBlocks = min(blocksPerThread * omp_get_max_threads(), n);
+#ifdef RLE_PROFILE_MEMORY
+    const auto beginAux = MemoryStats::Clock::now();
+#endif
     vector<int> BlockSum(maxBlocks);
     vector<int> Offset(maxBlocks);
     vector<int> FirstStart(maxBlocks);
     vector<int> NextStart(maxBlocks);
+#ifdef RLE_PROFILE_MEMORY
+    memoryStats.auxiliary(beginAux, BlockSum.capacity() + Offset.capacity() + FirstStart.capacity() + NextStart.capacity());
+#endif
 
     // Mảng kết quả
     vector<Run> runs;
@@ -71,7 +80,13 @@ vector<Run> encodeParallelPrefixDynamic(const string& input, int blocksPerThread
             }
 
             // 2.4. Tạo đủ m phần tử, để pha 3 ghi giá trị lần đầu.
+#ifdef RLE_PROFILE_MEMORY
+            const auto beginOutput = MemoryStats::Clock::now();
+#endif
             runs.resize(m);
+#ifdef RLE_PROFILE_MEMORY
+            memoryStats.output(beginOutput);
+#endif
         }
         // Barrier ngầm ở cuối omp single
 
@@ -82,6 +97,9 @@ vector<Run> encodeParallelPrefixDynamic(const string& input, int blocksPerThread
         #pragma omp for schedule(dynamic, 1) nowait
         for (int k = 0; k < q; k++) {
             if (BlockSum[k] == 0) continue;
+#ifdef RLE_PROFILE_BALANCE
+            ScanTimer timer(BlockSum[k]);
+#endif
 
             const int R = 1LL * (k + 1) * n / q;
 

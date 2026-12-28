@@ -1,4 +1,7 @@
 #include "encode.hpp"
+#if defined(RLE_PROFILE_BALANCE) || defined(RLE_PROFILE_MEMORY)
+#include "measurement.hpp"
+#endif
 #include <algorithm>
 #include <omp.h>
 
@@ -9,10 +12,16 @@ vector<Run> encodeParallelPrefixStatic(const string& input) {
     if (n == 0) return {};
 
     const int maxThreads = omp_get_max_threads();
+#ifdef RLE_PROFILE_MEMORY
+    const auto beginAux = MemoryStats::Clock::now();
+#endif
     vector<int> BlockSum(maxThreads);
     vector<int> Offset(maxThreads);
     vector<int> FirstStart(maxThreads);
     vector<int> NextStart(maxThreads);
+#ifdef RLE_PROFILE_MEMORY
+    memoryStats.auxiliary(beginAux, BlockSum.capacity() + Offset.capacity() + FirstStart.capacity() + NextStart.capacity());
+#endif
 
     // Mảng kết quả
     vector<Run> runs;
@@ -75,7 +84,13 @@ vector<Run> encodeParallelPrefixStatic(const string& input) {
             }
 
             // 2.4. Tạo đủ m phần tử, để pha 3 ghi giá trị lần đầu.
+#ifdef RLE_PROFILE_MEMORY
+            const auto beginOutput = MemoryStats::Clock::now();
+#endif
             runs.resize(m);
+#ifdef RLE_PROFILE_MEMORY
+            memoryStats.output(beginOutput);
+#endif
         }
         // Barrier ngầm ở cuối omp single
 
@@ -83,6 +98,9 @@ vector<Run> encodeParallelPrefixStatic(const string& input) {
         // Khối k ghi đủ cả hai trường cho từng run trong đoạn
         // [Offset[k], Offset[k] + BlockSum[k]). Các đoạn ghép lại phủ kín [0, m).
         if (BlockSum[k] > 0) {
+#ifdef RLE_PROFILE_BALANCE
+            ScanTimer timer(BlockSum[k]);
+#endif
 
             int j = Offset[k]; //Chỉ số trên vector đầu ra runs
             int prevStart = FirstStart[k]; // Vị trí đầu run đầu tiên ở khối hiện tại

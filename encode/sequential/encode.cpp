@@ -1,4 +1,7 @@
 ﻿#include "encode.hpp"
+#ifdef RLE_PROFILE_MEMORY
+#include "measurement.hpp"
+#endif
 
 using namespace std;
 
@@ -14,6 +17,15 @@ vector<Run> encode(const string& input) {
             i++;
         }
 
+#ifdef RLE_PROFILE_MEMORY
+        // Chỉ đo push_back làm tăng capacity, gồm cả di chuyển dữ liệu cũ.
+        if (runs.size() == runs.capacity()) {
+            const auto start = MemoryStats::Clock::now();
+            runs.push_back({input[i], length});
+            memoryStats.output(start);
+            continue;
+        }
+#endif
         runs.push_back({input[i], length});
     }
     return runs;
