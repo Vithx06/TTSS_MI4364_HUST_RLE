@@ -9,116 +9,85 @@
 
 1. [Tổng quan bài toán](#1-tổng-quan-bài-toán)
 2. [Môi trường phát triển](#2-môi-trường-phát-triển)
-3. [Cấu trúc chương trình](#3-cấu-trúc-chương-trình)
-4. [Hướng dẫn chạy chương trình](#4-hướng-dẫn-chạy-chương-trình)
-5. [Kiểm thử chương trình](#5-kiểm-thử-chương-trình)
-6. [Đánh giá hiệu năng](#6-đánh-giá-hiệu-năng)
-7. [Khai báo sử dụng AI](#7-khai-báo-sử-dụng-ai)
-8. [Kết quả đạt được](#8-kết-quả-đạt-được)
+3. [Cấu trúc dự án](#3-cấu-trúc-dự-án)
+4. [Hướng dẫn chạy](#4-hướng-dẫn-chạy)
+5. [Kết quả đạt được](#5-kết-quả-đạt-được)
 
 ## 1. Tổng quan bài toán
 
-### 1.1. Giới thiệu
+Run-Length Encoding (RLE) là phương pháp nén không mất dữ liệu. Mỗi dãy ký tự giống nhau liên tiếp được gọi là một *run*. Chương trình lưu số lần lặp và ký tự của từng run. Ví dụ, chuỗi `AAAABBC` được nén thành `4A2B1C`. Khi giải nén, chương trình đọc lần lượt các cặp này để khôi phục chuỗi ban đầu.
 
-Chương trình xây dựng thuật toán nén và giải nén dữ liệu Run-Length Encoding (RLE) song song bằng C++, OpenMP và Prefix Sum, nhằm tối ưu thời gian xử lý dữ liệu.
+Dự án triển khai RLE bằng C++ và OpenMP để so sánh thời gian xử lý tuần tự và song song. Khi chia dữ liệu thành nhiều khối, mỗi khối có thể tạo ra lượng dữ liệu đầu ra khác nhau. Chương trình dùng Prefix Sum để cộng dồn kích thước đầu ra của các khối trước đó, từ đó xác định vị trí ghi của từng khối và giữ đúng thứ tự dữ liệu.
 
-### 1.2. Các khái niệm cơ bản
-
-- **Run-Length Encoding (RLE):** Thuật toán nén dữ liệu bằng cách biểu diễn các phần tử liên tiếp giống nhau thành giá trị và số lần lặp.
-- **Prefix Sum:** Phép tính tổng tiền tố, hỗ trợ xác định vị trí ghi dữ liệu đầu ra.
-- **OpenMP:** Thư viện hỗ trợ lập trình song song trên CPU bằng nhiều luồng xử lý.
-
-### 1.3. Mục tiêu
-
-- Xây dựng thuật toán nén và giải nén RLE song song sử dụng Prefix Sum.
-- Đảm bảo dữ liệu sau giải nén khớp với dữ liệu ban đầu.
-- Đánh giá hiệu năng thông qua thời gian thực thi, tỷ lệ nén và thông lượng xử lý.
+Phần nén gồm bản tuần tự và ba bản song song Base, Static, Dynamic. Phần giải nén gồm bản tuần tự và bản song song Dynamic. Với Static, công việc được phân trước cho từng luồng. Với Dynamic, luồng xử lý xong một khối có thể nhận tiếp khối khác.
 
 ## 2. Môi trường phát triển
 
 | Thành phần | Công cụ / Thông số |
 | :--- | :--- |
-| **Ngôn ngữ lập trình** | C++ |
-| **Môi trường phát triển** | Visual Studio Code |
-| **Thư viện tính toán song song** | OpenMP |
-| **Trình biên dịch** | GCC |
-| **Quản lý mã nguồn** | Git & GitHub |
-| **Hệ điều hành** | Windows |
+| Hệ điều hành | Windows 11 64 bit |
+| Môi trường phát triển | Visual Studio Code |
+| Ngôn ngữ lập trình | C++17, Python 3.14.3 |
+| Trình biên dịch | GCC 16.2.0 |
+| Thư viện tính toán song song | OpenMP |
+| Thư viện vẽ biểu đồ | Matplotlib 3.10.8 |
+| Quản lý mã nguồn | Git và GitHub |
 
-## 3. Cấu trúc chương trình
+## 3. Cấu trúc dự án
 
 ```text
-run.py                # Biên dịch, kiểm thử và so sánh thời gian
-common/               # main.cpp điều phối thuật toán và file_io.cpp đọc ghi file
-sequential/           # Thuật toán tuần tự, encode và decode chạy riêng
-parallel/             # Nén RLE bằng OpenMP và Prefix Sum
-data/
-├── test_encode/      # encode_TC1.txt đến encode_TC15.txt cho nén
-├── test_decode/      # decode_TC1.txt đến decode_TC10.txt cho giải nén
-├── output/           # Kết quả chạy
-└── README.md         # Bảng test và kết quả mong đợi
-docs/                 # Báo cáo
+TTSS_MI4364_HUST_RLE/     # Thư mục gốc của dự án
+├── common/               # Cấu trúc Run, đọc ghi tệp và tiện ích dùng chung
+├── encode/               # Nén RLE
+│   ├── common/           # Mã dùng chung cho các phiên bản nén
+│   ├── sequential/       # Nén tuần tự
+│   ├── parallel/         # Nén song song Base, Static và Dynamic
+│   ├── scripts/          # Các script kiểm thử và đo hiệu năng nén
+│   │   └── run.py        # Biên dịch và chạy phần nén
+│   └── experiments/      # Thực nghiệm nén
+│       ├── testcases/    # Dữ liệu kiểm thử nén
+│       └── results/      # Số liệu và biểu đồ nén
+├── decode/               # Giải nén RLE
+│   ├── common/           # Mã dùng chung cho các phiên bản giải nén
+│   ├── sequential/       # Giải nén tuần tự
+│   ├── parallel/         # Giải nén song song Dynamic
+│   ├── scripts/          # Các script kiểm thử và đo hiệu năng giải nén
+│   │   └── run.py        # Biên dịch và chạy phần giải nén
+│   └── experiments/      # Thực nghiệm giải nén
+│       ├── testcases/    # Dữ liệu kiểm thử giải nén
+│       └── results/      # Số liệu và biểu đồ giải nén
+├── AI_USAGE.md           # Khai báo sử dụng AI
+├── LICENSE               # Giấy phép MIT
+└── README.md             # Giới thiệu dự án và hướng dẫn chạy
 ```
 
-Mỗi dòng được xử lý riêng, không nén ký tự xuống dòng.
-Thuật toán nén trả về `vector<Run>`; giải nén nhận `vector<Run>`.
-Mỗi `Run` chứa ký tự `value` và độ dài `length`. Phần đọc/ghi chuyển giữa vector và file.
-Nén theo dạng số lần lặp rồi đến ký tự: `BAAA` → `1B3A`.
-Giải nén theo chiều ngược lại. Bản hiện tại dùng chữ và dấu cách;
-chữ số dành để biểu diễn số lần lặp.
+## 4. Hướng dẫn chạy
 
-## 4. Hướng dẫn chạy chương trình
+Mở PowerShell tại thư mục gốc của dự án. Cài Matplotlib nếu chưa có bằng lệnh `python -m pip install matplotlib`.
 
-Mở Terminal ở gốc dự án. Cần Python 3.9 trở lên và GCC hỗ trợ OpenMP.
-Lệnh sau biên dịch ba bản nén và bản giải nén tuần tự thành `build/rle.exe`.
+Chạy lần lượt hai lệnh sau để kiểm thử, đo hiệu năng và vẽ biểu đồ cho phần nén và giải nén.
 
 ```powershell
-python run.py build
+python -X utf8 encode/scripts/run.py all
+python -X utf8 decode/scripts/run.py all
 ```
 
-Các lệnh dưới đây tự biên dịch khi chưa có file chạy hoặc khi mã nguồn thay đổi.
+Để chạy riêng từng nhóm, thay `all` bằng tên nhóm tương ứng.
 
-## 5. Kiểm thử chương trình
+| Nhóm | Nội dung | Áp dụng |
+|---|---|---|
+| `test` | Kiểm thử | Nén và giải nén |
+| `bench` | Thời gian, hệ số tăng tốc và hiệu suất | Nén và giải nén |
+| `factor` | Hệ số chia khối | Nén và giải nén |
+| `distribution` | Phân bố dữ liệu | Nén và giải nén |
+| `design` | So sánh các phiên bản thuật toán | Nén |
+| `cores` | Số lõi vật lý | Nén |
+| `density` | Mật độ run và tỷ lệ nén | Nén |
+| `memory` | Bộ nhớ và thời gian cấp phát | Nén |
 
-Chọn một lệnh để chạy toàn bộ test của thuật toán tương ứng.
+Nhóm `cores` cần Windows và Python 64 bit cùng ít nhất 6 lõi vật lý. Chạy lại một nhóm sẽ ghi đè kết quả cũ của nhóm đó.
 
-| Thuật toán | Lệnh | File kết quả trong `data/output/` |
-| --- | --- | --- |
-| Nén tuần tự | `python run.py test sequential encode` | `encode_sequential.txt` |
-| Giải nén tuần tự | `python run.py test sequential decode` | `decode_sequential.txt` |
-| Nén song song | `python run.py test parallel encode` | `encode_parallel.txt` |
-| Nén song song tối ưu | `python run.py test opt encode` | `encode_parallel_prefix_opt.txt` |
+## 5. Kết quả đạt được
 
-Script tìm các file `encode_TC*.txt` hoặc `decode_TC*.txt` theo số thứ tự trong `data/test_encode/` hoặc
-`data/test_decode/`, rồi đối chiếu với chú thích cuối file. Xem [bảng test](data/README.md).
-Terminal báo PASS hoặc FAIL từng test. File kết quả giữ đầu ra của test cuối cùng.
-
-## 6. Đánh giá hiệu năng
-
-So sánh ba bản nén (tuần tự, song song gốc và Opt) trên tất cả test,
-năm test lớn (TC11–TC15) hoặc riêng TC5.
-
-```powershell
-python run.py compare
-python run.py compare large
-python run.py compare TC5
-```
-
-Mặc định dùng 4 luồng. Thêm `--threads 8` vào cuối lệnh để dùng 8 luồng.
-
-C++ chạy khởi động một lần, sau đó đo 5 đợt bằng `omp_get_wtime()`.
-Mỗi đợt lặp ít nhất 2 ms. Bảng hiển thị trung vị của 5 thời gian trung bình
-cho một lượt nén toàn bộ các dòng (µs), không tính đọc ghi file hay khởi động chương trình.
-Script kiểm tra kết quả trước khi báo thời gian. File rỗng được bỏ qua khi đo.
-
-`Speedup = thời gian tuần tự / thời gian song song`. Giá trị lớn hơn 1 nghĩa là
-bản song song nhanh hơn. TC1–TC10 rất ngắn, chủ yếu dùng để kiểm tra tính đúng.
-
-## 7. Khai báo sử dụng AI
-
-Sử dụng Codex hỗ trợ viết mã, kiểm thử và tài liệu.
-
-## 8. Kết quả đạt được
-
-Đã có nén và giải nén RLE tuần tự theo từng dòng.
-Đã triển khai [nén song song theo PCAM](docs/report.md). Giải nén hiện dùng bản tuần tự.
+- Nén đạt 200/200 lượt kiểm thử, giải nén đạt 80/80 lượt kiểm thử.
+- Với dữ liệu 32 MiB và 6 luồng, tốc độ tính toán của bản nén Static đạt 3,93 lần và bản giải nén Dynamic đạt 2,32 lần so với bản tuần tự tương ứng.
