@@ -77,6 +77,7 @@ Người sử dụng: Đinh Thế Vinh, nhóm 22.
 - **Kết quả:** AI hỗ trợ cài đặt Dynamic và đo thời gian từng luồng để xác định mức độ lệch tải.
 - **Quyết định của nhóm:** Dùng Static cho phép đo chính và Dynamic để khảo sát cân bằng tải.
 - **Kiểm chứng:** Đối chiếu đầu ra và thời gian làm việc giữa các luồng.
+- **Commit liên quan:** Bổ sung thuật toán nén song song sử dụng Prefix Sum và lập lịch động.
 
 ### **8. Thống nhất kiểu dữ liệu và cách chia khối**
 
@@ -127,6 +128,7 @@ Người sử dụng: Đinh Thế Vinh, nhóm 22.
 - **Kết quả:** AI hỗ trợ viết hai bản giải nén và giải thích cách dùng Prefix Sum để xác định vị trí ghi từng khối.
 - **Quyết định của nhóm:** Chọn Dynamic cho bản song song và dùng bản tuần tự làm mốc.
 - **Kiểm chứng:** So sánh chuỗi khôi phục với chuỗi gốc trên 20 ca kiểm thử.
+- **Commit liên quan:** Hoàn thiện giải nén tuần tự và xây dựng giải nén song song với Prefix Sum và lập lịch động.
 
 ### **13. Chọn hệ số chia khối cho Dynamic**
 
@@ -157,6 +159,7 @@ Người sử dụng: Đinh Thế Vinh, nhóm 22.
 - **Kết quả:** AI hỗ trợ vẽ biểu đồ, gợi ý cách nhận xét số liệu và chỉnh bố cục LaTeX.
 - **Quyết định của nhóm:** Tách hệ số tăng tốc và hiệu suất thành hai hình, trình bày bộ nhớ bằng bảng.
 - **Kiểm chứng:** Đối chiếu số liệu trên biểu đồ với các tệp CSV.
+- **Commit liên quan:** Chuẩn hóa biểu đồ đánh giá hiệu năng và phân tích thời gian thực thi RLE.
 
 ## Tuyên bố
 
