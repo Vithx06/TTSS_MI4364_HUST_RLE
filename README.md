@@ -12,6 +12,7 @@
 3. [Cấu trúc dự án](#3-cấu-trúc-dự-án)
 4. [Hướng dẫn chạy](#4-hướng-dẫn-chạy)
 5. [Kết quả đạt được](#5-kết-quả-đạt-được)
+6. [Giấy phép](#6-giấy-phép)
 
 ## 1. Tổng quan bài toán
 
@@ -23,15 +24,23 @@ Phần nén gồm bản tuần tự và ba bản song song Base, Static, Dynamic
 
 ## 2. Môi trường phát triển
 
+Nhóm dùng cùng một máy để đo hiệu năng nén và giải nén RLE.
+
 | Thành phần | Công cụ / Thông số |
 | :--- | :--- |
 | Hệ điều hành | Windows 11 64 bit |
+| Bộ xử lý | AMD Ryzen 5 7535HS, 6 lõi vật lý, 12 luồng logic |
+| Bộ nhớ RAM | 16 GB |
 | Môi trường phát triển | Visual Studio Code |
 | Ngôn ngữ lập trình | C++17, Python 3.14.3 |
-| Trình biên dịch | GCC 16.2.0 |
-| Thư viện tính toán song song | OpenMP |
+| Trình biên dịch | GCC 16.2.0 (MSYS2) |
+| Cờ biên dịch chính | `-std=c++17 -O3 -march=native -fopenmp -static` |
+| Thư viện tính toán song song | OpenMP 5.2 (`_OPENMP = 202111`), GNU libgomp |
+| Đo thời gian | `std::chrono::steady_clock` |
 | Thư viện vẽ biểu đồ | Matplotlib 3.10.8 |
 | Quản lý mã nguồn | Git và GitHub |
+
+Cấu hình chi tiết được lưu trong tệp `environment.json` của từng phần [nén](encode/experiments/results/data/environment.json) và [giải nén](decode/experiments/results/data/environment.json).
 
 ## 3. Cấu trúc dự án
 
@@ -91,3 +100,14 @@ Nhóm `cores` cần Windows và Python 64 bit cùng ít nhất 6 lõi vật lý.
 
 - Nén đạt 200/200 lượt kiểm thử, giải nén đạt 80/80 lượt kiểm thử.
 - Với dữ liệu 32 MiB và 6 luồng, tốc độ tính toán của bản nén Static đạt 3,93 lần và bản giải nén Dynamic đạt 2,32 lần so với bản tuần tự tương ứng.
+
+## 6. Giấy phép
+
+Mã nguồn do nhóm viết được phát hành theo [giấy phép MIT](LICENSE). Các thư viện sử dụng trong dự án có giấy phép riêng.
+
+| Thư viện | Mục đích sử dụng | Giấy phép |
+|---|---|---|
+| GNU libgomp | Chạy các vùng song song OpenMP | [GPL phiên bản 3 trở lên](https://gcc.gnu.org/onlinedocs/libgomp/Copying.html) kèm [GCC Runtime Library Exception 3.1](https://gcc.gnu.org/onlinedocs/libstdc++/manual/license.html) |
+| GNU libstdc++ | Cung cấp thư viện chuẩn C++ | [GPL phiên bản 3 kèm GCC Runtime Library Exception 3.1](https://gcc.gnu.org/onlinedocs/libstdc++/manual/license.html) |
+| Thư viện chuẩn Python 3.14 | Chạy kiểm thử, đo thời gian và tổng hợp số liệu | [PSF License Version 2](https://docs.python.org/3.14/license.html) |
+| Matplotlib 3.10.8 | Vẽ biểu đồ thực nghiệm | [Matplotlib License](https://matplotlib.org/3.10.8/project/license.html) |
